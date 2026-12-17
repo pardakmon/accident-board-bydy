@@ -752,6 +752,18 @@
   </div>
 </div>
 
+<!-- 🌟 [추가] 상단 요약 카드 터치 시 상세 내역 팝업창 -->
+<div id="statDetailOverlay" class="overlay" style="display:none; z-index:30000;" onclick="if(event.target===this) this.style.display='none'" data-html2canvas-ignore="true">
+  <div class="modal" style="width:90vw; max-width:420px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--navy); padding-bottom:10px; margin-bottom:12px;">
+      <h3 id="statDetailTitle" style="margin:0; font-size:16px; border-bottom:none; padding:0;">상세 현황</h3>
+      <button type="button" class="small secondary" onclick="document.getElementById('statDetailOverlay').style.display='none'">닫기</button>
+    </div>
+    <div id="statDetailBody" style="max-height:60vh; overflow-y:auto; font-size:13.5px; line-height:1.6; color:#334155;">
+    </div>
+  </div>
+</div>
+
 <!-- 🌟 [추가] 서울소방 교통사고 안전사고조사서 팝업 모달 -->
 <div id="reportOverlay" class="overlay" style="display:none; z-index:36000;" onclick="if(event.target===this) closeAiReportModal()" data-html2canvas-ignore="true">
   <div class="modal report-modal">
@@ -1616,14 +1628,14 @@ if (name) {
   });
 
   document.getElementById('summaryCards').innerHTML = `
-    <div class="stat-card total">
+    <div class="stat-card total" style="cursor:pointer;" onclick="openStatDetail('total')">
       <div class="num" style="font-size:26px;">
         ${totalVehicles}<span style="font-size:15px; font-weight:700; margin:0 4px 0 2px;">대</span><span style="color:#cbd5e1; margin-right:4px;">|</span>${totalCount}<span style="font-size:15px; font-weight:700; margin-left:2px;">명</span>
       </div>
       <div class="label">차량(대) / 탑승(명)</div>
     </div>
-    <div class="stat-card mild"><div class="num">${mildCount}</div><div class="label">경상(명)</div></div>
-    <div class="stat-card severe"><div class="num">${severeCount}</div><div class="label">중상(명)</div></div>
+    <div class="stat-card mild" style="cursor:pointer;" onclick="openStatDetail('mild')"><div class="num">${mildCount}</div><div class="label">경상(명)</div></div>
+    <div class="stat-card severe" style="cursor:pointer;" onclick="openStatDetail('severe')"><div class="num">${severeCount}</div><div class="label">중상(명)</div></div>
   `;
 
   // 🌟 추가: 수정 잠금 토글 버튼 렌더링
@@ -3938,6 +3950,75 @@ function downloadArchiveCsv() {
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 3000);
 }
+
+// 💡 [추가] 상단 요약 카드 터치 시 차량·탑승자 상세 내역 팝업 띄우기
+window.openStatDetail = function(type) {
+  let totalCount = 0, severeCount = 0, mildCount = 0, treatedCount = 0, normalCount = 0;
+  const severeList = [], mildList = [], treatedList = [], normalList = [];
+  const vehicleList = [];
+
+  vehicles.forEach((v, idx) => {
+    const vType = v.type === '기타' ? (v.customType || '기타') : v.type;
+    const plateLabel = escapeHtml(v.plate || `차량${idx + 1}`);
+    const personsArr = Array.isArray(v.persons) ? v.persons : (v.persons ? Object.values(v.persons) : []);
+
+    const specs = [];
+    if (v.fire) specs.push('🔥화재');
+    if (v.rollover) specs.push('🔄전복');
+    if (v.entrap) specs.push('⚙️끼임');
+    if (v.safetyAction) specs.push('🚧안전조치');
+    if (v.batteryDisconnect) specs.push('🔌배터리차단');
+    vehicleList.push(`<b>차량${idx + 1}</b> ${plateLabel} (${escapeHtml(vType)}/${escapeHtml(v.fuel)}, ${personsArr.length}명)${specs.length ? ' [' + specs.join(', ') + ']' : ''}`);
+
+    personsArr.forEach((p, pIdx) => {
+      totalCount++;
+      const role = pIdx === 0 ? '운전자' : `탑승자${pIdx + 1}`;
+      const nameStr = p.name ? `${role}(${escapeHtml(p.name)})` : role;
+      const meta = [p.age ? `${p.age}세` : '', p.gender || ''].filter(Boolean).join('/');
+      const amb = (p.ambulance && p.ambulance !== '미선택') ? ` 🚑${escapeHtml(p.ambulance)}` : '';
+      const hosp = p.hospital ? ` 🏥${escapeHtml(p.hospital)}` : '';
+      const line = `차량${idx + 1}(${plateLabel}) ${nameStr}${meta ? ' (' + meta + ')' : ''}${amb}${hosp}`;
+
+      if (p.status === 'severe') { severeCount++; severeList.push(line); }
+      else if (p.status === 'mild') { mildCount++; mildList.push(line); }
+      else if (p.status === 'treated') { treatedCount++; treatedList.push(line); }
+      else { normalCount++; normalList.push(line); }
+    });
+  });
+
+  const titleEl = document.getElementById('statDetailTitle');
+  const bodyEl = document.getElementById('statDetailBody');
+  let html = '';
+
+  const makeBox = (label, color, countText, list) => `
+    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-left:4px solid ${color}; border-radius:8px; padding:10px 12px; margin-bottom:10px;">
+      <div style="font-weight:800; color:${color}; margin-bottom:6px;">※ ${label} ${countText}</div>
+      <div style="color:#334155; word-break:keep-all;">${list.join('<br>')}</div>
+    </div>
+  `;
+
+  if (type === 'total') {
+    titleEl.textContent = `차량 ${vehicles.length}대 / 탑승 ${totalCount}명 상세 현황`;
+    if (vehicleList.length > 0) html += makeBox('관련 차량', 'var(--navy)', `${vehicles.length}대`, vehicleList);
+    if (severeCount > 0) html += makeBox('🔴 중상', 'var(--rescue)', `${severeCount}명`, severeList);
+    if (mildCount > 0) html += makeBox('🟡 경상', '#d97706', `${mildCount}명`, mildList);
+    if (treatedCount > 0) html += makeBox('🩹 현장처치', '#0284c7', `${treatedCount}명`, treatedList);
+    if (normalCount > 0) html += makeBox('🟢 양호', '#64748b', `${normalCount}명`, normalList);
+  } else if (type === 'severe') {
+    titleEl.textContent = `🔴 중상 현황 (${severeCount}명)`;
+    if (severeCount > 0) html += makeBox('중상', 'var(--rescue)', `${severeCount}명`, severeList);
+  } else if (type === 'mild') {
+    titleEl.textContent = `🟡 경상 현황 (${mildCount}명)`;
+    if (mildCount > 0) html += makeBox('경상', '#d97706', `${mildCount}명`, mildList);
+  }
+
+  if (!html) {
+    html = '<div style="text-align:center; padding:24px 0; color:#94a3b8; font-weight:600;">해당 인원이 없습니다.</div>';
+  }
+
+  bodyEl.innerHTML = html;
+  document.getElementById('statDetailOverlay').style.display = 'flex';
+};
   
 </script>
 </body>
