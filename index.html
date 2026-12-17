@@ -357,6 +357,80 @@
   }
   .mobile-br { display: none; } /* PC나 가로화면에서는 줄바꿈 무시 */
   .board-title, .board-subtitle { word-break: keep-all; } /* 글자가 반토막 나지 않게 단어 단위로 묶음 */
+
+  #btnVoiceAI {
+    position: fixed;
+    bottom: 82px;
+    right: 20px;
+    z-index: 9998;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    color: #fff;
+    border: none;
+    border-radius: 30px;
+    padding: 13px 20px;
+    font-size: 14.5px;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  #btnVoiceAI:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(37, 99, 235, 0.45); }
+  #btnVoiceAI:active { transform: scale(0.96); }
+
+  .voice-mic-btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 800;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 2px solid #93c5fd;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .voice-mic-btn.recording {
+    background: #fee2e2;
+    color: #dc2626;
+    border-color: #ef4444;
+    animation: voicePulse 1.2s infinite;
+  }
+  @keyframes voicePulse {
+    0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+    70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+  }
+  #voiceTranscript {
+    width: 100%;
+    min-height: 84px;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: inherit;
+    resize: vertical;
+    outline: none;
+    line-height: 1.5;
+    box-sizing: border-box;
+  }
+  #voiceTranscript:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+  .ai-preview-box {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-left: 4px solid #2563eb;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #1e293b;
+    margin-top: 12px;
+    display: none;
+  }
+  @media print { #btnVoiceAI { display: none !important; } }
+  
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 </head>
@@ -490,6 +564,50 @@
       <button type="button" style="background:#ffffff; color:#10b981; border:1px solid #34d399; font-weight:bold;" onclick="captureBoard()">📷 전체 화면 캡처</button>
       <button type="button" class="danger" onclick="resetAll()">초기화 (DB 삭제)</button>
     </div>
+
+    <button type="button" id="btnVoiceAI" onclick="openVoiceModal()" data-html2canvas-ignore="true">
+      🎙️ AI 음성 입력
+    </button>
+
+    <div id="voiceOverlay" class="overlay" style="display:none; z-index:35000;" onclick="if(event.target===this) closeVoiceModal()" data-html2canvas-ignore="true">
+      <div class="modal" style="width:94vw; max-width:440px; padding:20px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--navy); padding-bottom:10px; margin-bottom:14px;">
+          <h3 style="margin:0; font-size:16px; color:var(--navy); font-weight:800; border-bottom:none; padding:0;">🎙️ AI 음성 현황판 입력</h3>
+          <button type="button" class="small secondary" onclick="closeVoiceModal()">닫기</button>
+        </div>
+
+        <details id="apiKeyDetails" style="margin-bottom:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px 10px; font-size:12px;">
+          <summary style="cursor:pointer; font-weight:700; color:#475569;">🔑 Gemini API 키 설정 (최초 1회 입력)</summary>
+          <div style="display:flex; gap:6px; margin-top:8px;">
+            <input type="password" id="geminiApiKeyInput" placeholder="AIza... 키 붙여넣기" style="flex:1; height:34px; padding:6px 8px; font-size:12px;">
+            <button type="button" class="small" onclick="saveGeminiApiKey()" style="padding:6px 10px; white-space:nowrap;">저장</button>
+          </div>
+          <div style="font-size:11px; color:#64748b; margin-top:4px;">※ 키는 서버가 아닌 현재 기기 브라우저에만 저장됩니다.</div>
+        </details>
+
+        <button type="button" id="btnToggleMic" class="voice-mic-btn" onclick="toggleVoiceRecognition()">
+          🎙️ 터치하고 말씀하세요
+        </button>
+        <div id="voiceStatusText" style="font-size:11.5px; color:#64748b; margin:6px 0 8px; text-align:center; font-weight:600;">
+          예: "1번 차량 쏘나타 12가 3456 휘발유. 운전자 홍길동 45세 남자 경상, 영등포1 구급대 성모병원 이송. 배터리 차단 완료"
+        </div>
+
+        <textarea id="voiceTranscript" placeholder="음성 인식 내용이 여기에 표시됩니다. 오타가 있으면 직접 수정할 수 있습니다."></textarea>
+
+        <button type="button" id="btnAnalyzeVoice" onclick="analyzeVoiceWithAI()" style="width:100%; margin-top:10px; background:var(--navy); padding:12px; font-size:14px;">
+          ✨ AI 분석하기
+        </button>
+
+        <div id="aiPreviewBox" class="ai-preview-box">
+          <div style="font-weight:800; color:#1d4ed8; margin-bottom:6px;">📋 반영 예정 내역 확인</div>
+          <div id="aiPreviewContent"></div>
+          <button type="button" onclick="applyVoiceUpdates()" style="width:100%; margin-top:12px; background:#16a34a; padding:12px; font-size:14.5px; font-weight:800;">
+            ✅ 현황판에 반영하기
+          </button>
+        </div>
+      </div>
+    </div>
+    
   </div>
 </div>
 
@@ -1775,6 +1893,418 @@ function handleResetPassword() {
       }
     });
 }
+
+let voiceRecognition = null;
+let isVoiceRecording = false;
+let pendingAiResult = null;
+
+function openVoiceModal() {
+  if (isSpectator) {
+    alert("👀 관전 모드에서는 AI 음성 입력을 사용할 수 없습니다.");
+    return;
+  }
+  if (!vehicles || vehicles.length === 0) {
+    alert("먼저 현황판 표를 생성해주세요.");
+    return;
+  }
+
+  const savedKey = localStorage.getItem('gemini_api_key') || '';
+  const keyInput = document.getElementById('geminiApiKeyInput');
+  const keyDetails = document.getElementById('apiKeyDetails');
+  if (keyInput) keyInput.value = savedKey;
+  if (keyDetails) keyDetails.open = !savedKey;
+
+  pendingAiResult = null;
+  document.getElementById('aiPreviewBox').style.display = 'none';
+  document.getElementById('voiceOverlay').style.display = 'flex';
+}
+
+function closeVoiceModal() {
+  stopVoiceRecognition();
+  document.getElementById('voiceOverlay').style.display = 'none';
+}
+
+function saveGeminiApiKey() {
+  const val = document.getElementById('geminiApiKeyInput').value.trim();
+  if (!val) return alert("API 키를 입력해주세요.");
+  localStorage.setItem('gemini_api_key', val);
+  document.getElementById('apiKeyDetails').open = false;
+  alert("✅ Gemini API 키가 이 기기에 저장되었습니다.");
+}
+
+function toggleVoiceRecognition() {
+  if (isVoiceRecording) {
+    stopVoiceRecognition();
+  } else {
+    startVoiceRecognition();
+  }
+}
+
+function startVoiceRecognition() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    alert("이 브라우저에서는 음성 인식을 지원하지 않습니다.\n(Chrome, Edge, Safari 최신 버전을 이용하시거나 아래 칸에 직접 입력해주세요.)");
+    return;
+  }
+
+  voiceRecognition = new SpeechRecognition();
+  voiceRecognition.lang = 'ko-KR';
+  voiceRecognition.continuous = true;
+  voiceRecognition.interimResults = true;
+
+  const transcriptEl = document.getElementById('voiceTranscript');
+  const btnMic = document.getElementById('btnToggleMic');
+  const statusEl = document.getElementById('voiceStatusText');
+  const baseText = transcriptEl.value.trim() ? transcriptEl.value.trim() + ' ' : '';
+
+  voiceRecognition.onstart = () => {
+    isVoiceRecording = true;
+    btnMic.classList.add('recording');
+    btnMic.textContent = '⏹️ 녹음 중... (터치하여 종료)';
+    statusEl.textContent = '🔴 듣고 있습니다. 사고 차량과 탑승자 현황을 편하게 말씀하세요.';
+  };
+
+  voiceRecognition.onresult = (event) => {
+    let interim = '';
+    let finalStr = '';
+    for (let i = 0; i < event.results.length; i++) {
+      if (event.results[i].isFinal) {
+        finalStr += event.results[i][0].transcript + ' ';
+      } else {
+        interim += event.results[i][0].transcript;
+      }
+    }
+    transcriptEl.value = (baseText + finalStr + interim).trim();
+  };
+
+  voiceRecognition.onerror = (event) => {
+    console.error('음성 인식 오류:', event.error);
+    if (event.error === 'not-allowed') {
+      alert("마이크 권한이 차단되어 있습니다. 브라우저 설정에서 마이크를 허용해주세요.");
+    }
+    stopVoiceRecognition();
+  };
+
+  voiceRecognition.onend = () => {
+    stopVoiceRecognition();
+  };
+
+  voiceRecognition.start();
+}
+
+function stopVoiceRecognition() {
+  isVoiceRecording = false;
+  if (voiceRecognition) {
+    try { voiceRecognition.stop(); } catch (e) {}
+    voiceRecognition = null;
+  }
+  const btnMic = document.getElementById('btnToggleMic');
+  const statusEl = document.getElementById('voiceStatusText');
+  if (btnMic) {
+    btnMic.classList.remove('recording');
+    btnMic.textContent = '🎙️ 터치하고 말씀하세요';
+  }
+  if (statusEl) {
+    statusEl.textContent = '녹음이 종료되었습니다. 내용을 확인한 뒤 [✨ AI 분석하기]를 누르세요.';
+  }
+}
+
+async function analyzeVoiceWithAI() {
+  stopVoiceRecognition();
+
+  const apiKey = localStorage.getItem('gemini_api_key') || document.getElementById('geminiApiKeyInput').value.trim();
+  if (!apiKey) {
+    document.getElementById('apiKeyDetails').open = true;
+    return alert("먼저 Gemini API 키를 입력하고 저장해주세요.");
+  }
+
+  const text = document.getElementById('voiceTranscript').value.trim();
+  if (!text) return alert("분석할 음성 내용이나 텍스트가 없습니다.");
+
+  const btn = document.getElementById('btnAnalyzeVoice');
+  const origBtnText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '⏳ AI가 현장 내용을 분석 중...';
+
+  const boardContext = {
+    accidentName: document.getElementById('accidentName').value || '',
+    vehicles: vehicles.map((v, idx) => ({
+      vehicleIndex: idx + 1,
+      plate: v.plate,
+      type: v.type,
+      fuel: v.fuel,
+      passengers: v.passengers,
+      persons: (v.persons || []).map((p, pIdx) => ({
+        personIndex: pIdx,
+        role: pIdx === 0 ? '운전자' : `탑승자${pIdx + 1}`,
+        name: p.name
+      }))
+    }))
+  };
+
+  const prompt = `당신은 소방 재난조사팀 교통사고 차량별 현황판 입력 AI 비서입니다.
+아래 [현재 현황판 상태]와 [현장 음성 텍스트]를 분석하여, 현황판에 반영할 JSON 데이터만 정확하게 추출하세요.
+
+[현재 현황판 상태]
+${JSON.stringify(boardContext)}
+
+[현장 음성 텍스트]
+"${text}"
+
+[규칙]
+1. 언급되지 않은 필드는 반드시 null (배열은 빈 배열 [])로 두세요. 기존 데이터를 지우지 않기 위함입니다.
+2. vehicleIndex는 1부터 시작하는 차량 번호입니다(예: "1번 차량"/"차량1" -> 1). 차량 번호 대신 차명이나 번호판으로 말한 경우 [현재 현황판 상태]에서 일치하는 vehicleIndex를 찾으세요. 새 차량 추가 요청이면 현재 차량 수 + 1 번호를 부여하고 isNewVehicle을 true로 하세요.
+3. type은 다음 중 하나만 사용하세요: ["승용", "SUV", "버스", "택시", "화물", "오토바이", "자전거", "기타"]. 목록에 없으면 "기타"로 하고 customType에 적으세요.
+4. fuel은 다음 중 하나만 사용하세요: ["휘발유", "경유", "LPG", "하이브리드", "전기", "기타"]. ("가솔린"->"휘발유", "디젤"->"경유", "EV"->"전기")
+5. personIndex는 0부터 시작합니다. "운전자"는 0, 첫 번째 동승자("동승자"/"탑승자2")는 1, 그다음은 2입니다.
+6. gender는 "남", "여", "미상" 중 하나입니다.
+7. status는 다음 중 하나만 사용하세요:
+   - "normal" (양호/부상없음/특이없음)
+   - "treated" (현장처치/미이송 처치)
+   - "mild" (경상)
+   - "severe" (중상)
+8. ambulance는 다음 중 하나만 사용하세요: ["미선택", "영등포1", "영등포2", "여의도1", "당산1", "대림1", "대림2", "신길1", "기타"]. (예: "영등포 1구급대" -> "영등포1")
+9. birthDate는 생년월일이 언급된 경우에만 8자리 숫자 문자열("19900101")로, age는 숫자 문자열("45")로 추출하세요.
+
+[출력 JSON 스키마]
+{
+  "summary": "변경 사항 한 줄 요약 (한국어)",
+  "accidentName": "사고 장소/제목 문자열 또는 null",
+  "vehicleUpdates": [
+    {
+      "vehicleIndex": 1,
+      "isNewVehicle": false,
+      "plate": "쏘나타 12가 3456 또는 null",
+      "type": "승용 또는 null",
+      "customType": "문자열 또는 null",
+      "fuel": "휘발유 또는 null",
+      "passengers": 숫자 또는 null,
+      "fire": true/false/null,
+      "rollover": true/false/null,
+      "entrap": true/false/null,
+      "safetyAction": true/false/null,
+      "batteryDisconnect": true/false/null,
+      "personUpdates": [
+        {
+          "personIndex": 0,
+          "name": "홍길동 또는 null",
+          "birthDate": "19810101 또는 null",
+          "age": "45 또는 null",
+          "gender": "남 또는 null",
+          "status": "mild 또는 null",
+          "ambulance": "영등포1 또는 null",
+          "hospital": "성모병원 또는 null"
+        }
+      ]
+    }
+  ]
+}`;
+
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: "application/json"
+        }
+      })
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error?.message || `HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+    const rawJson = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!rawJson) throw new Error("AI 응답이 비어 있습니다.");
+
+    const parsed = JSON.parse(rawJson);
+    pendingAiResult = parsed;
+    renderAiPreview(parsed);
+  } catch (err) {
+    console.error("AI 분석 실패:", err);
+    alert("❌ AI 분석 중 오류가 발생했습니다.\n(" + err.message + ")");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = origBtnText;
+  }
+}
+
+function renderAiPreview(data) {
+  const lines = [];
+  const statusMap = { normal: '🟢양호', treated: '🩹현장처치', mild: '🟡경상', severe: '🔴중상' };
+
+  if (data.accidentName) {
+    lines.push(`• 📍 <b>사고장소</b>: ${data.accidentName}`);
+  }
+
+  (data.vehicleUpdates || []).forEach(v => {
+    const vTags = [];
+    const prefix = v.isNewVehicle ? `[신규 차량${v.vehicleIndex}]` : `[차량${v.vehicleIndex}]`;
+    if (v.plate) vTags.push(`번호(${v.plate})`);
+    if (v.type) vTags.push(`차종(${v.type === '기타' && v.customType ? v.customType : v.type})`);
+    if (v.fuel) vTags.push(`연료(${v.fuel})`);
+    if (v.passengers != null) vTags.push(`탑승 ${v.passengers}명`);
+    if (v.fire === true) vTags.push('🔥화재발생');
+    if (v.rollover === true) vTags.push('🔄전복');
+    if (v.entrap === true) vTags.push('⚙️끼임');
+    if (v.safetyAction === true) vTags.push('🚧안전조치');
+    if (v.batteryDisconnect === true) vTags.push('🔌배터리차단');
+
+    if (vTags.length > 0) {
+      lines.push(`• <b>${prefix}</b>: ${vTags.join(', ')}`);
+    } else if (v.personUpdates && v.personUpdates.length > 0) {
+      lines.push(`• <b>${prefix}</b> 탑승자 변경`);
+    }
+
+    (v.personUpdates || []).forEach(p => {
+      const pRole = p.personIndex === 0 ? '운전자' : `탑승자${p.personIndex + 1}`;
+      const pTags = [];
+      if (p.name) pTags.push(p.name);
+      if (p.age) pTags.push(`${p.age}세`);
+      else if (p.birthDate) pTags.push(`생년월일 ${p.birthDate}`);
+      if (p.gender) pTags.push(p.gender);
+      if (p.status) pTags.push(statusMap[p.status] || p.status);
+      if (p.ambulance && p.ambulance !== '미선택') pTags.push(`🚑${p.ambulance}`);
+      if (p.hospital) pTags.push(`🏥${p.hospital}`);
+      if (pTags.length) {
+        lines.push(`&nbsp;&nbsp;↳ <b>${pRole}</b>: ${pTags.join(' / ')}`);
+      }
+    });
+  });
+
+  const contentEl = document.getElementById('aiPreviewContent');
+  if (lines.length === 0) {
+    contentEl.innerHTML = '<div style="color:#64748b;">추출된 변경 항목이 없습니다. 차량 번호나 탑승자 정보를 조금 더 구체적으로 말씀해 주세요.</div>';
+  } else {
+    contentEl.innerHTML = lines.join('<br>');
+  }
+  document.getElementById('aiPreviewBox').style.display = 'block';
+}
+
+function applyVoiceUpdates() {
+  if (!pendingAiResult || isSpectator) return;
+
+  // 1. 사고 장소 반영
+  if (pendingAiResult.accidentName) {
+    document.getElementById('accidentName').value = pendingAiResult.accidentName;
+  }
+
+  // 2. 차량별·탑승자별 반영
+  (pendingAiResult.vehicleUpdates || []).forEach(upd => {
+    const idx = (parseInt(upd.vehicleIndex, 10) || 1) - 1;
+    if (idx < 0) return;
+
+    // 기존 차량 수보다 큰 번호거나 신규 차량 요청이면 자동 추가
+    while (vehicles.length <= idx) {
+      const nextId = vehicles.length + 1;
+      vehicles.push({
+        id: nextId,
+        type: '승용',
+        customType: '',
+        fuel: '휘발유',
+        plate: `미상 (차량${nextId})`,
+        passengers: 1,
+        safetyAction: false,
+        batteryDisconnect: false,
+        fire: false,
+        rollover: false,
+        entrap: false,
+        persons: [{ name: '', birthDate: '', age: '', gender: '남', status: 'normal', ambulance: '미선택', hospital: '' }]
+      });
+      setupVehicles.push({ type: '승용', customType: '', fuel: '휘발유', plate: '', passengers: 1 });
+    }
+
+    const v = vehicles[idx];
+    if (!Array.isArray(v.persons)) v.persons = [];
+
+    if (upd.plate) v.plate = String(upd.plate).trim();
+    if (upd.type) {
+      if (TYPE_OPTIONS.includes(upd.type)) {
+        v.type = upd.type;
+        if (upd.type === '기타' && upd.customType) v.customType = upd.customType;
+      } else {
+        v.type = '기타';
+        v.customType = upd.type;
+      }
+    }
+    if (upd.fuel && FUEL_OPTIONS.includes(upd.fuel)) v.fuel = upd.fuel;
+
+    if (upd.fire !== null && upd.fire !== undefined) v.fire = Boolean(upd.fire);
+    if (upd.rollover !== null && upd.rollover !== undefined) v.rollover = Boolean(upd.rollover);
+    if (upd.entrap !== null && upd.entrap !== undefined) v.entrap = Boolean(upd.entrap);
+    if (upd.safetyAction !== null && upd.safetyAction !== undefined) v.safetyAction = Boolean(upd.safetyAction);
+    if (upd.batteryDisconnect !== null && upd.batteryDisconnect !== undefined) v.batteryDisconnect = Boolean(upd.batteryDisconnect);
+
+    // 탑승자 수 조정
+    if (upd.passengers !== null && upd.passengers !== undefined) {
+      const targetP = Math.max(0, parseInt(upd.passengers, 10) || 0);
+      while (v.persons.length < targetP) {
+        v.persons.push({ name: '', birthDate: '', age: '', gender: '남', status: 'normal', ambulance: '미선택', hospital: '' });
+      }
+      if (v.persons.length > targetP) v.persons.length = targetP;
+      v.passengers = targetP;
+    }
+
+    // 개별 탑승자 정보 반영
+    (upd.personUpdates || []).forEach(pUpd => {
+      const pIdx = Math.max(0, parseInt(pUpd.personIndex, 10) || 0);
+      while (v.persons.length <= pIdx) {
+        v.persons.push({ name: '', birthDate: '', age: '', gender: '남', status: 'normal', ambulance: '미선택', hospital: '' });
+      }
+      if (v.passengers < v.persons.length) v.passengers = v.persons.length;
+
+      const p = v.persons[pIdx];
+      if (pUpd.name) p.name = String(pUpd.name).trim();
+      if (pUpd.gender && GENDER_OPTIONS.includes(pUpd.gender)) p.gender = pUpd.gender;
+      if (pUpd.status && ['normal', 'treated', 'mild', 'severe'].includes(pUpd.status)) p.status = pUpd.status;
+      if (pUpd.ambulance && AMBULANCE_OPTIONS.includes(pUpd.ambulance)) p.ambulance = pUpd.ambulance;
+      if (pUpd.hospital) p.hospital = String(pUpd.hospital).trim();
+
+      // 생년월일 및 나이 자동 연동
+      if (pUpd.birthDate) {
+        const cleanDob = String(pUpd.birthDate).replace(/[^0-9]/g, '');
+        if (cleanDob.length === 8) {
+          p.birthDate = cleanDob;
+          p.age = pUpd.age ? String(pUpd.age).replace(/[^0-9]/g, '') : calculateAge(cleanDob);
+        }
+      } else if (pUpd.age) {
+        const cleanAge = String(pUpd.age).replace(/[^0-9]/g, '');
+        if (cleanAge) {
+          p.age = cleanAge;
+          if (!p.birthDate) {
+            const birthYear = new Date().getFullYear() - parseInt(cleanAge, 10);
+            p.birthDate = birthYear + '0101';
+          }
+        }
+      }
+    });
+
+    // 설정 화면 데이터(setupVehicles)도 함께 동기화
+    if (!setupVehicles[idx]) {
+      setupVehicles[idx] = { type: v.type, customType: v.customType || '', fuel: v.fuel, plate: v.plate, passengers: v.passengers };
+    } else {
+      setupVehicles[idx].type = v.type;
+      setupVehicles[idx].customType = v.customType || '';
+      setupVehicles[idx].fuel = v.fuel;
+      setupVehicles[idx].plate = v.plate;
+      setupVehicles[idx].passengers = v.passengers;
+    }
+  });
+
+  document.getElementById('vehicleCount').value = vehicles.length;
+  renderSetupVehicles();
+  render();
+  if (typeof window.saveState === 'function') window.saveState();
+  writeLog('AI 음성 입력', pendingAiResult.summary || document.getElementById('voiceTranscript').value.trim());
+
+  document.getElementById('voiceTranscript').value = '';
+  closeVoiceModal();
+}
+  
 </script>
 </body>
 </html>
