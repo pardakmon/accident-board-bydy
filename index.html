@@ -430,9 +430,46 @@
     display: none;
   }
   @media print { #btnVoiceAI { display: none !important; } }
-  
+
+  /* === 여기부터 추가 (안전사고조사서 & 보고서 보관함 스타일) === */
+  @media (max-width: 640px) and (orientation: portrait) {
+    .toolbar .btn-ai-report { grid-column: 1 / -1; }
+  }
+  .report-modal { width: 96vw !important; max-width: 720px !important; padding: 20px !important; }
+  .report-section { margin-bottom: 14px; }
+  .report-section label { font-size: 13px; color: var(--navy); font-weight: 800; display: block; margin-bottom: 6px; }
+  .report-section textarea {
+    width: 100%; min-height: 110px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px;
+    font-size: 13.5px; font-family: inherit; line-height: 1.55; resize: vertical; outline: none; box-sizing: border-box; background: #fff; color: #0f172a;
+  }
+  .report-section textarea:focus { border-color: #0071e3; box-shadow: 0 0 0 3px rgba(0,113,227,0.1); }
+  .report-diagram-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; margin-bottom: 14px; text-align: center; }
+  .report-diagram-box img { max-width: 100%; max-height: 260px; border-radius: 6px; border: 1px solid #e2e8f0; }
+  .report-export-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  .report-archive-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; background: #f0fdf4; border: 1px solid #86efac; border-radius: 10px; padding: 10px 12px; margin-top: 12px; }
+
+  .archive-modal { width: 96vw !important; max-width: 640px !important; padding: 20px !important; }
+  .archive-search-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .archive-search-row input { flex: 1; min-width: 180px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13.5px; height: auto !important; }
+  .archive-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; transition: border-color 0.2s; }
+  .archive-card:hover { border-color: #93c5fd; }
+  .archive-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+  .archive-card-title { font-size: 14.5px; font-weight: 800; color: var(--navy); word-break: keep-all; }
+  .archive-card-meta { font-size: 11.5px; color: #64748b; font-weight: 600; margin-bottom: 6px; line-height: 1.45; }
+  .archive-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+  .archive-badge { font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 6px; background: #e2e8f0; color: #334155; }
+  .archive-badge.severe { background: #fee2e2; color: #b91c1c; }
+  .archive-badge.mild { background: #fef3c7; color: #92400e; }
+  .archive-badge.spec { background: #ede9fe; color: #6d28d9; }
+  .archive-badge.backup { background: #e0f2fe; color: #0369a1; }
+  .archive-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+  @media (max-width: 640px) {
+    .report-export-grid { grid-template-columns: 1fr; }
+  }
+  /* === 여기까지 추가 === */
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
 </head>
 <body>
 
@@ -501,6 +538,7 @@
       <div class="row" style="margin-top:24px;">
         <button type="button" onclick="generateBoard()" style="width:100%; max-width:500px; padding:14px; font-size:15px;">표 생성 (현황판으로 이동)</button>
         <button type="button" class="secondary" id="backToBoardBtn" style="display:none; width:100%; max-width:500px;" onclick="showBoardScreen()">← 현황판으로 돌아가기</button>
+        <button type="button" class="secondary" id="btnOpenArchiveSetup" onclick="openArchiveModal()" style="width:100%; max-width:500px; border:1px solid #cbd5e1; font-weight:700;">📚 보고서 보관함</button>
       </div>
     </div>
     <div class="credit-line">제작 영등포소방서 화재조사 2팀</div>
@@ -509,6 +547,7 @@
   <div id="boardScreen" style="display:none;">
     <div class="board-topbar">
       <button type="button" class="secondary" id="btnBackToSetup" onclick="showSetupScreen()">← 설정으로 돌아가기</button>
+      <button type="button" class="secondary" id="btnOpenArchive" onclick="openArchiveModal()" style="display:none; color:var(--navy); border:1px solid #cbd5e1; font-weight:800; background:#fff;">📚 보고서 보관함</button>
 
       <!-- 👇 [추가] 관리자(admin) 전용 승인 관리 버튼 👇 -->
       <button type="button" class="secondary" id="btnAdminApproval" onclick="openApprovalModal()" style="display:none; color:#0284c7; border-color:#bae6fd; font-weight:800; background:#f0f9ff;">
@@ -558,11 +597,12 @@
     </div> <!-- 알맹이 구역 끝 -->
 
 <!-- 🌟 하단 여백(margin-bottom: 80px) 확보 -->
-    <div class="toolbar" id="toolbar" style="display:none; flex-wrap: wrap; margin-bottom: 20px;">
+    <div class="toolbar" id="toolbar" style="display:none; flex-wrap: wrap; margin-bottom: 80px;">
       <button type="button" style="background:#f8fafc; color:#3b82f6; border:1px solid #93c5fd; font-weight:bold;" onclick="copyReportText()">📝 상황보고 복사</button>
       <button type="button" style="background:#ffffff; color:#475569; border:1px solid #94a3b8; font-weight:bold;" onclick="openTimeline()">⏱️ 타임라인</button>
       <button type="button" style="background:#ffffff; color:#10b981; border:1px solid #34d399; font-weight:bold;" onclick="captureBoard()">📷 전체 화면 캡처</button>
       <button type="button" class="danger" onclick="resetAll()">초기화 (DB 삭제)</button>
+      <button type="button" class="btn-ai-report" style="background:linear-gradient(135deg,#1e293b,#334155); color:#fff; border:none; font-weight:bold;" onclick="openAiReportModal()">📄 AI 안전사고조사서</button>
     </div>
 
     <button type="button" id="btnVoiceAI" onclick="openVoiceModal()" data-html2canvas-ignore="true">
@@ -589,7 +629,7 @@
           🎙️ 터치하고 말씀하세요
         </button>
         <div id="voiceStatusText" style="font-size:11.5px; color:#64748b; margin:6px 0 8px; text-align:center; font-weight:600;">
-          예: "1번 차량 쏘나타 12가 3456 휘발유. 운전자 홍길동 45세 남자 경상, 영등포1 구급대 성모병원 이송. 배터리 차단 완료"
+          예: "1번 쏘나타 12가3456 운전자 홍길동 45세 남 경상 영등포1 성모병원 이송, 배터리 차단. 차대 시설물 충격흡수대 파손, 운전자 졸음운전 진술, 경찰 교통통제"
         </div>
 
         <textarea id="voiceTranscript" placeholder="음성 인식 내용이 여기에 표시됩니다. 오타가 있으면 직접 수정할 수 있습니다."></textarea>
@@ -678,6 +718,148 @@
   </div>
 </div>
 
+<!-- 🌟 [추가] 서울소방 교통사고 안전사고조사서 팝업 모달 -->
+<div id="reportOverlay" class="overlay" style="display:none; z-index:36000;" onclick="if(event.target===this) closeAiReportModal()" data-html2canvas-ignore="true">
+  <div class="modal report-modal">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--navy); padding-bottom:10px; margin-bottom:12px;">
+      <h3 style="margin:0; font-size:17px; color:var(--navy); font-weight:800; border-bottom:none; padding:0;">📄 서울소방 교통사고 안전사고조사서 초안</h3>
+      <button type="button" class="small secondary" onclick="closeAiReportModal()">닫기</button>
+    </div>
+
+    <!-- 현장 휘발성 팩트 (음성 자동 누적 + 직접 보완 가능) -->
+    <details id="fieldNotesDetails" style="margin-bottom:12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:10px 12px;">
+      <summary style="cursor:pointer; font-weight:800; font-size:13px; color:#1e293b;">📝 현장 휘발성 팩트 확인·수정 (진술 · 파손 · 소방/유관기관 · 동원자원)</summary>
+      <div style="font-size:11.5px; color:#64748b; margin:6px 0 10px;">
+        ※ 음성 입력으로 말한 운전자 진술·사고유형·유관기관 내용이 자동 정리되며, 여기서 수정 후 조사서를 생성할 수 있습니다.
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+        <div>
+          <label style="font-size:12px; font-weight:700; color:#475569;">사고유형 (세부유형)</label>
+          <input type="text" id="fnAccidentType" placeholder="예: 차대차 추돌 / 차대 시설물">
+        </div>
+        <div>
+          <label style="font-size:12px; font-weight:700; color:#475569;">도로·시설물·차량 파손 및 유류 상태</label>
+          <input type="text" id="fnRoadDamage" placeholder="예: 충격흡수대·가드레일 파손, 오일 누출">
+        </div>
+      </div>
+      <div class="report-section" style="margin-bottom:8px;">
+        <label style="font-size:12px;">운전자·목격자 진술 및 사고경위 메모 (한 줄에 1건씩)</label>
+        <textarea id="fnStatements" style="min-height:66px;" placeholder="예: 1번 차량 운전자 졸음운전으로 분기점 충격흡수대 충돌 진술&#10;올림픽대로 잠실→김포 방향 진출 분기점 구간"></textarea>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+        <div>
+          <label style="font-size:12px; font-weight:700; color:#475569;">소방 활동 추가 메모</label>
+          <input type="text" id="fnFireActions" placeholder="예: 사다리 이용 구조, 흡착포 노면 정리, 후방 방호차량 통제">
+        </div>
+        <div>
+          <label style="font-size:12px; font-weight:700; color:#475569;">유관기관 활동 사항</label>
+          <input type="text" id="fnAgencyActions" placeholder="예: 영등포경찰서 교통통제·음주측정, 시설공단 잔해 정리">
+        </div>
+      </div>
+      <div style="margin-bottom:8px;">
+        <label style="font-size:12px; font-weight:700; color:#475569;">동원자원 / 조사자·지휘관 메모</label>
+        <input type="text" id="fnResourcesMemo" placeholder="예: 인원 33명(소방27, 경찰4, 구청2), 장비 10대 / 조사자 소방교 OOO">
+      </div>
+      <div style="text-align:right;">
+        <button type="button" class="small secondary" onclick="saveFieldNotesFromModal(true)" style="border:1px solid #cbd5e1; font-weight:700;">💾 휘발성 팩트만 먼저 저장</button>
+      </div>
+    </details>
+
+    <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px; margin-bottom:12px;">
+      <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center;">
+        <label style="display:flex; align-items:center; gap:5px; margin:0; font-size:12.5px; font-weight:700; color:#334155; cursor:pointer;">
+          <input type="checkbox" id="chkIncludeBoardImg" checked style="width:15px; height:15px;"> 📷 현황판 캡처 참고 첨부
+        </label>
+        <label style="display:flex; align-items:center; gap:5px; margin:0; font-size:12.5px; font-weight:700; color:#334155; cursor:pointer;">
+          <input type="checkbox" id="chkIncludePhotoForm" checked style="width:15px; height:15px;"> 📎 붙임 현장사진 대지 틀 포함
+        </label>
+      </div>
+      <button type="button" id="btnGenAiReport" onclick="generateAiReport()" style="padding:10px 16px; font-size:13.5px; font-weight:800; background:linear-gradient(135deg,#2563eb,#7c3aed);">
+        ✨ 안전사고조사서 초안 생성
+      </button>
+    </div>
+
+    <div id="reportStatusMsg" style="font-size:12px; color:#64748b; text-align:center; font-weight:600; margin-bottom:12px;">
+      [✨ 안전사고조사서 초안 생성]을 누르면 차량·탑승자·타임라인·휘발성 팩트를 종합해 서울소방 표준 서식 초안을 작성합니다.
+    </div>
+
+    <div id="reportEditorBody" style="display:none;">
+      <div class="report-section">
+        <label>문서 제목</label>
+        <input type="text" id="repTitle" placeholder="예) 영등포구 OO로 교통사고 안전사고조사서">
+      </div>
+
+      <div id="reportDiagramPreviewWrap" class="report-diagram-box" style="display:none;">
+        <div style="font-size:12px; font-weight:700; color:#475569; margin-bottom:6px;">📷 참고 첨부될 차량별 현황판 캡처</div>
+        <img id="reportDiagramPreviewImg" src="" alt="교통사고 현황판">
+      </div>
+
+      <div class="report-section">
+        <label>Ⅰ. 안전사고 개요 &amp; Ⅱ. 사고조사 개요 (소유자·점유자 차량별 표 자동 삽입)</label>
+        <textarea id="repSec1" style="min-height:135px;"></textarea>
+      </div>
+
+      <div class="report-section">
+        <label>Ⅲ-1. 사고경위 및 발생원인</label>
+        <textarea id="repSec2" style="min-height:155px;"></textarea>
+      </div>
+
+      <div class="report-section">
+        <label>Ⅲ-2. 주요 조치사항 (가. 소방 활동 사항 / 나. 유관기관 활동사항)</label>
+        <textarea id="repSec3" style="min-height:130px;"></textarea>
+      </div>
+
+      <div class="report-section">
+        <label>Ⅳ. 기타 사항 (대응활동 평가 · 시사점 및 제언 · 조사활동 / 4. 인명피해 표 자동 삽입)</label>
+        <textarea id="repSec4" style="min-height:130px;"></textarea>
+      </div>
+
+      <div style="font-size:11.5px; color:#64748b; margin-top:4px;">
+        ※ 전화번호·정확한 지번·동원인원 등 미확인 항목은 [확인 필요]로 표시되며, 복귀 후 한글(HWP)에서 최종 보완하세요.
+      </div>
+
+      <div class="report-archive-bar" id="reportArchiveBar">
+        <span id="reportArchiveStateText" style="font-size:12px; font-weight:700; color:#15803d;">☁️ Firebase 보관함에 영구 저장할 수 있습니다.</span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="small" id="btnSaveArchive" onclick="saveCurrentReportToArchive(false)" style="background:#15803d; color:#fff; font-weight:800;">💾 보관함에 저장</button>
+          <button type="button" class="small secondary" id="btnSaveArchiveNew" onclick="saveCurrentReportToArchive(true)" style="display:none; border:1px solid #86efac; color:#15803d; font-weight:800;">+ 새 기록으로 저장</button>
+        </div>
+      </div>
+
+      <div class="report-export-grid">
+        <button type="button" onclick="copyFormattedReport()" style="background:#eff6ff; color:#1d4ed8; border:1px solid #93c5fd; font-size:13px; padding:12px 8px; font-weight:800;">
+          📋 서식 복사 (한글 붙여넣기)
+        </button>
+        <button type="button" onclick="downloadDocxReport()" style="background:#16a34a; color:#fff; font-size:13px; padding:12px 8px; font-weight:800;">
+          📥 워드(.docx) 저장
+        </button>
+        <button type="button" onclick="printAiReport()" style="background:#475569; color:#fff; font-size:13px; padding:12px 8px; font-weight:800;">
+          🖨️ 인쇄 / PDF
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 🌟 [추가] Firebase 교통사고 보고서 보관함 모달 -->
+<div id="archiveOverlay" class="overlay" style="display:none; z-index:35500;" onclick="if(event.target===this) closeArchiveModal()" data-html2canvas-ignore="true">
+  <div class="modal archive-modal">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--navy); padding-bottom:10px; margin-bottom:12px;">
+      <h3 style="margin:0; font-size:17px; color:var(--navy); font-weight:800; border-bottom:none; padding:0;">📚 교통사고 조사서 보관함 <span id="archiveTotalCount" style="color:#0284c7; font-size:14px;">(0건)</span></h3>
+      <button type="button" class="small secondary" onclick="closeArchiveModal()">닫기</button>
+    </div>
+
+    <div class="archive-search-row">
+      <input type="text" id="archiveSearchInput" placeholder="장소, 날짜, 차량번호, 사고유형, 작성자 검색..." oninput="renderArchiveList()">
+      <button type="button" class="small" onclick="downloadArchiveCsv()" style="background:#0f766e; color:#fff; font-weight:800; white-space:nowrap;">📊 사건 대장(CSV)</button>
+    </div>
+
+    <div id="archiveListContainer" style="max-height:58vh; overflow-y:auto;">
+      <div style="text-align:center; padding:30px 0; color:#94a3b8; font-weight:600;">보관함을 불러오는 중...</div>
+    </div>
+  </div>
+</div>
+
 <div id="mapModal" class="overlay" style="display:none; z-index:40000; align-items:flex-end;" data-html2canvas-ignore="true">
   <div style="background:#fff; width:100%; border-radius:20px 20px 0 0; padding:24px; text-align:center; box-sizing:border-box; box-shadow: 0 -10px 25px rgba(0,0,0,0.15); animation: slideUp 0.3s ease-out;">
     <h3 style="margin-top:0; color:var(--navy); font-size:18px; font-weight:800;">지도 어플 선택</h3>
@@ -721,12 +903,22 @@ firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.database();
 const boardRef = db.ref('accident_board/current');
+const reportsIndexRef = db.ref('traffic_reports_index');
+const reportsDetailRef = db.ref('traffic_reports_detail');
 
 let vehicles = []; 
 let setupVehicles = []; 
 let isListening = false;
 let isSpectator = false;
 let isSigningUp = false;
+let isAdminUser = false;
+let currentUserUid = '';
+let currentUserName = '조사관';
+let currentArchiveId = null;
+let activeArchivedReport = null;
+let isCurrentBoardArchived = false;
+let archiveIndexCache = [];
+let fieldNotes = { accidentType: '', statements: [], roadDamage: '', fireActions: '', agencyActions: '', resourcesMemo: '' };
 
 const TYPE_OPTIONS = ['승용', 'SUV', '버스', '택시', '화물', '오토바이', '자전거', '기타'];
 const FUEL_OPTIONS = ['휘발유', '경유', 'LPG', '하이브리드', '전기', '기타'];
@@ -772,6 +964,10 @@ auth.onAuthStateChanged(user => {
       }
 
       isSpectator = false;
+      currentUserUid = user.uid;
+      isAdminUser = !!(userData && userData.role === 'admin');
+      currentUserName = (userData && userData.name) ? userData.name : (user.email ? user.email.split('@')[0] : '대원');
+
       document.getElementById('loginScreen').style.display = 'none';
       document.getElementById('mainWrap').style.display = 'block';
 
@@ -779,10 +975,14 @@ auth.onAuthStateChanged(user => {
       document.getElementById('btnBackToSetup').style.display = 'inline-block';
       document.getElementById('btnLogout').style.display = 'inline-block';
       document.getElementById('btnExitSpectator').style.display = 'none';
+      const btnArch = document.getElementById('btnOpenArchive');
+      if (btnArch) btnArch.style.display = 'inline-block';
+      const btnVoice = document.getElementById('btnVoiceAI');
+      if (btnVoice) btnVoice.style.display = 'flex';
 
       // 관리자 권한 확인
       const btnAdmin = document.getElementById('btnAdminApproval');
-      if (userData && userData.role === 'admin') {
+      if (isAdminUser) {
         if (btnAdmin) btnAdmin.style.display = 'inline-block';
         listenPendingUsers(); // 실시간 승인 대기자 감시 시작
       } else {
@@ -860,6 +1060,10 @@ function enterSpectatorMode() {
   document.getElementById('btnAdminApproval').style.display = 'none';
   document.getElementById('btnLogout').style.display = 'none';
   document.getElementById('btnExitSpectator').style.display = 'inline-block';
+  const btnArch = document.getElementById('btnOpenArchive');
+  if (btnArch) btnArch.style.display = 'none';
+  const btnVoice = document.getElementById('btnVoiceAI');
+  if (btnVoice) btnVoice.style.display = 'none';
   
   const resetBtn = document.querySelector('button.danger');
   if(resetBtn) resetBtn.style.display = 'none';
@@ -976,10 +1180,24 @@ function showSetupScreen(){
   window.scrollTo(0,0);
 }
 
-function resetAll(){
+async function resetAll(){
   if(isSpectator) return;
   if(!confirm('저장된 데이터를 모두 지우고 초기화할까요?')) return;
-  boardRef.remove().then(() => { location.reload(); }); 
+
+  if (vehicles.length > 0 && !isCurrentBoardArchived) {
+    const wantBackup = confirm(
+      '초기화 전 현재 차량별 현황·타임라인·휘발성 팩트를 [보고서 보관함]에 자동 백업할까요?\n\n' +
+      '· 확인: 보관함에 자동 백업 후 초기화\n' +
+      '· 취소: 백업 없이 즉시 초기화'
+    );
+    if (wantBackup) {
+      const ok = await quickArchiveBeforeReset();
+      if (!ok) {
+        if (!confirm('자동 백업에 실패했습니다. 그래도 초기화를 진행할까요?')) return;
+      }
+    }
+  }
+  Promise.all([boardRef.remove(), logRef.remove()]).then(() => { location.reload(); });
 }
 
 function adjustVehicleCount(delta){
@@ -1488,6 +1706,7 @@ window.saveState = function() {
       vehicleCount: document.getElementById('vehicleCount').value,
       vehicles: vehicles,
       setupVehicles: setupVehicles,
+      fieldNotes: fieldNotes,
       savedAt: new Date().toISOString()
     };
     boardRef.set(state);
@@ -1507,6 +1726,7 @@ function startDatabaseListener() {
       document.getElementById('vehicleCount').value = data.vehicleCount || 2;
       vehicles = data.vehicles || []; 
       setupVehicles = data.setupVehicles || [];
+      fieldNotes = normalizeFieldNotes(data.fieldNotes);
       if(typeof renderSetupVehicles === 'function') renderSetupVehicles();
       if(typeof render === 'function') render();
       
@@ -1894,7 +2114,99 @@ function handleResetPassword() {
     });
 }
 
-// === B타입 AI 음성 입력 로직 (MediaRecorder 직접 녹음 + Gemini 오디오 분석) ===
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function getDefaultTimeStr() {
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  const hh = String(now.getHours()).padStart(2, '0');
+  const min = String(now.getMinutes()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd} ${hh}:${min}`;
+}
+
+function normalizeFieldNotes(raw) {
+  const r = raw || {};
+  const st = Array.isArray(r.statements)
+    ? r.statements
+    : (r.statements ? Object.values(r.statements) : []);
+  return {
+    accidentType: String(r.accidentType || '').trim(),
+    statements: st.map(s => String(s || '').trim()).filter(Boolean),
+    roadDamage: String(r.roadDamage || '').trim(),
+    fireActions: String(r.fireActions || '').trim(),
+    agencyActions: String(r.agencyActions || '').trim(),
+    resourcesMemo: String(r.resourcesMemo || '').trim()
+  };
+}
+
+function appendUniqueNote(oldVal, newVal) {
+  const n = String(newVal || '').trim();
+  if (!n) return oldVal || '';
+  const o = String(oldVal || '').trim();
+  if (!o) return n;
+  if (o.includes(n)) return o;
+  return `${o} / ${n}`;
+}
+
+// 🌟 서버 혼잡(503/429) 시 예비 모델로 자동 우회하는 공용 Gemini 호출 함수
+async function callGeminiJsonWithFallback(apiKey, parts, statusEl = null) {
+  const models = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.1-flash-lite'];
+  let lastError = null;
+
+  for (let i = 0; i < models.length; i++) {
+    const model = models[i];
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts }],
+          generationConfig: { responseMimeType: "application/json" }
+        })
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        const msg = errData.error?.message || `HTTP ${res.status}`;
+        const isRetryable = res.status === 503 || res.status === 429 || res.status === 500 || /high demand|overloaded|unavailable/i.test(msg);
+
+        if (isRetryable && i < models.length - 1) {
+          if (statusEl) statusEl.textContent = `⏳ 서버 혼잡으로 예비 AI 모델(${models[i + 1]})로 자동 전환 중...`;
+          await new Promise(r => setTimeout(r, 700));
+          continue;
+        }
+        throw new Error(msg);
+      }
+
+      const data = await res.json();
+      const rawJson = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawJson) throw new Error("AI 응답이 비어 있습니다.");
+      return rawJson;
+    } catch (err) {
+      lastError = err;
+      if (i < models.length - 1 && /high demand|overloaded|unavailable|503|429/i.test(err.message)) {
+        if (statusEl) statusEl.textContent = `⏳ 서버 혼잡으로 예비 AI 모델(${models[i + 1]})로 자동 전환 중...`;
+        await new Promise(r => setTimeout(r, 700));
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastError || new Error("AI 요청에 실패했습니다.");
+}
+
+// ==========================================
+// 🌟 B타입 AI 음성 입력 로직 (차량·탑승자 + 휘발성 팩트 통합)
+// ==========================================
 let mediaRecorder = null;
 let mediaStream = null;
 let audioChunks = [];
@@ -1926,7 +2238,7 @@ function openVoiceModal() {
 }
 
 function closeVoiceModal() {
-  stopVoiceRecognition(true); // 취소 모드로 마이크 완전 해제
+  stopVoiceRecognition(true);
   document.getElementById('voiceOverlay').style.display = 'none';
 }
 
@@ -1940,7 +2252,7 @@ function saveGeminiApiKey() {
 
 function toggleVoiceRecognition() {
   if (isVoiceRecording) {
-    stopVoiceRecognition(false); // 녹음 종료 후 바로 AI 분석 실행
+    stopVoiceRecognition(false);
   } else {
     startVoiceRecognition();
   }
@@ -2005,7 +2317,7 @@ async function startVoiceRecognition() {
     mediaRecorder.onstop = () => {
       const rawMime = (mediaRecorder && mediaRecorder.mimeType) || chosenMime || (isIOS ? 'audio/mp4' : 'audio/webm');
       mediaRecorder = null;
-      releaseMicHardware(); // 매 녹음 종료마다 iOS 마이크 세션 완전 해제
+      releaseMicHardware();
 
       if (cancelVoiceUpload) return;
 
@@ -2080,7 +2392,6 @@ function stopVoiceRecognition(isCancel = false) {
 }
 
 async function analyzeVoiceWithAI(audioPayload = null) {
-  // 녹음 중에 [✨ AI 분석하기] 버튼을 눌러도 자연스럽게 녹음 종료 후 분석 진행
   if (!audioPayload && isVoiceRecording) {
     stopVoiceRecognition(false);
     return;
@@ -2121,11 +2432,11 @@ async function analyzeVoiceWithAI(audioPayload = null) {
   };
 
   const inputSection = audioPayload
-    ? `[입력 방식]\n첨부된 오디오 녹음을 한국어로 정확히 받아적어 transcript 필드에 넣고, 그 내용을 바탕으로 현황판 변경 사항을 추출하세요.`
+    ? `[입력 방식]\n첨부된 오디오 녹음을 한국어로 정확히 받아적어 transcript 필드에 넣고, 그 내용을 바탕으로 차량별 현황판 및 안전사고조사서 기초 팩트를 추출하세요.`
     : `[현장 텍스트]\n"${text}"`;
 
   const prompt = `당신은 소방 재난조사팀 교통사고 차량별 현황판 입력 AI 비서입니다.
-아래 [현재 현황판 상태]와 현장 음성(또는 텍스트)을 분석하여, 현황판에 반영할 JSON 데이터만 정확하게 추출하세요.
+아래 [현재 현황판 상태]와 현장 음성(또는 텍스트)을 분석하여, 현황판 및 안전사고조사서 휘발성 팩트에 반영할 JSON 데이터만 정확하게 추출하세요.
 
 [현재 현황판 상태]
 ${JSON.stringify(boardContext)}
@@ -2135,17 +2446,20 @@ ${inputSection}
 [규칙]
 1. 언급되지 않은 필드는 반드시 null (배열은 빈 배열 [])로 두세요. 기존 데이터를 지우지 않기 위함입니다.
 2. vehicleIndex는 1부터 시작하는 차량 번호입니다(예: "1번 차량"/"차량1" -> 1). 차량 번호 대신 차명이나 번호판으로 말한 경우 [현재 현황판 상태]에서 일치하는 vehicleIndex를 찾으세요. 새 차량 추가 요청이면 현재 차량 수 + 1 번호를 부여하고 isNewVehicle을 true로 하세요.
-3. type은 다음 중 하나만 사용하세요: ["승용", "SUV", "버스", "택시", "화물", "오토바이", "자전거", "기타"]. 목록에 없으면 "기타"로 하고 customType에 적으세요.
-4. fuel은 다음 중 하나만 사용하세요: ["휘발유", "경유", "LPG", "하이브리드", "전기", "기타"]. ("가솔린"->"휘발유", "디젤"->"경유", "EV"->"전기")
+3. type은 ["승용", "SUV", "버스", "택시", "화물", "오토바이", "자전거", "기타"] 중 하나만 사용하세요.
+4. fuel은 ["휘발유", "경유", "LPG", "하이브리드", "전기", "기타"] 중 하나만 사용하세요. ("가솔린"->"휘발유", "디젤"->"경유", "EV"->"전기")
 5. personIndex는 0부터 시작합니다. "운전자"는 0, 첫 번째 동승자("동승자"/"탑승자2")는 1, 그다음은 2입니다.
 6. gender는 "남", "여", "미상" 중 하나입니다.
-7. status는 다음 중 하나만 사용하세요:
-   - "normal" (양호/부상없음/특이없음)
-   - "treated" (현장처치/미이송 처치)
-   - "mild" (경상)
-   - "severe" (중상)
-8. ambulance는 다음 중 하나만 사용하세요: ["미선택", "영등포1", "영등포2", "여의도1", "당산1", "대림1", "대림2", "신길1", "기타"]. (예: "영등포 1구급대" -> "영등포1")
+7. status는 "normal"(양호), "treated"(현장처치/미이송), "mild"(경상), "severe"(중상) 중 하나만 사용하세요.
+8. ambulance는 ["미선택", "영등포1", "영등포2", "여의도1", "당산1", "대림1", "대림2", "신길1", "기타"] 중 하나만 사용하세요.
 9. birthDate는 생년월일이 언급된 경우에만 8자리 숫자 문자열("19900101")로, age는 숫자 문자열("45")로 추출하세요.
+10. fieldNotesUpdates에는 안전사고조사서에 필요한 현장 휘발성 정보를 분류해 담으세요:
+    - accidentType: 사고 세부 유형 (예: "차대차 추돌", "차대 시설물", "단독 전복")
+    - addStatements: 운전자·목격자 진술, 주행 방향, 사고 경위 메모 배열
+    - roadDamage: 도로시설물(충격흡수대, 가드레일 등)·차량 파손 부위·유류 누출 상태
+    - fireActions: 구조 방법(사다리, 유압장비 등), 유류 흡착포 처리, 방호차량 후방 교통통제 등 소방 활동
+    - agencyActions: 경찰서(교통통제, 음주측정), 구청·시설관리공단(노면 청소 등) 유관기관 활동
+    - resourcesMemo: 동원 인원·장비 또는 조사자·지휘관 메모
 
 [출력 JSON 스키마]
 {
@@ -2179,7 +2493,15 @@ ${inputSection}
         }
       ]
     }
-  ]
+  ],
+  "fieldNotesUpdates": {
+    "accidentType": "문자열 또는 null",
+    "addStatements": ["진술 또는 경위 메모"],
+    "roadDamage": "문자열 또는 null",
+    "fireActions": "문자열 또는 null",
+    "agencyActions": "문자열 또는 null",
+    "resourcesMemo": "문자열 또는 null"
+  }
 }`;
 
   const parts = [{ text: prompt }];
@@ -2193,26 +2515,7 @@ ${inputSection}
   }
 
   try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts }],
-        generationConfig: {
-          responseMimeType: "application/json"
-        }
-      })
-    });
-
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      throw new Error(errData.error?.message || `HTTP ${res.status}`);
-    }
-
-    const data = await res.json();
-    const rawJson = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawJson) throw new Error("AI 응답이 비어 있습니다.");
-
+    const rawJson = await callGeminiJsonWithFallback(apiKey, parts, statusEl);
     const parsed = JSON.parse(rawJson);
     if (parsed.transcript) {
       document.getElementById('voiceTranscript').value = parsed.transcript;
@@ -2235,15 +2538,15 @@ function renderAiPreview(data) {
   const statusMap = { normal: '🟢양호', treated: '🩹현장처치', mild: '🟡경상', severe: '🔴중상' };
 
   if (data.accidentName) {
-    lines.push(`• 📍 <b>사고장소</b>: ${data.accidentName}`);
+    lines.push(`• 📍 <b>사고장소</b>: ${escapeHtml(data.accidentName)}`);
   }
 
   (data.vehicleUpdates || []).forEach(v => {
     const vTags = [];
     const prefix = v.isNewVehicle ? `[신규 차량${v.vehicleIndex}]` : `[차량${v.vehicleIndex}]`;
-    if (v.plate) vTags.push(`번호(${v.plate})`);
-    if (v.type) vTags.push(`차종(${v.type === '기타' && v.customType ? v.customType : v.type})`);
-    if (v.fuel) vTags.push(`연료(${v.fuel})`);
+    if (v.plate) vTags.push(`번호(${escapeHtml(v.plate)})`);
+    if (v.type) vTags.push(`차종(${escapeHtml(v.type === '기타' && v.customType ? v.customType : v.type)})`);
+    if (v.fuel) vTags.push(`연료(${escapeHtml(v.fuel)})`);
     if (v.passengers != null) vTags.push(`탑승 ${v.passengers}명`);
     if (v.fire === true) vTags.push('🔥화재발생');
     if (v.fire === false) vTags.push('화재발생 해제');
@@ -2265,22 +2568,32 @@ function renderAiPreview(data) {
     (v.personUpdates || []).forEach(p => {
       const pRole = p.personIndex === 0 ? '운전자' : `탑승자${p.personIndex + 1}`;
       const pTags = [];
-      if (p.name) pTags.push(p.name);
+      if (p.name) pTags.push(escapeHtml(p.name));
       if (p.age) pTags.push(`${p.age}세`);
       else if (p.birthDate) pTags.push(`생년월일 ${p.birthDate}`);
       if (p.gender) pTags.push(p.gender);
       if (p.status) pTags.push(statusMap[p.status] || p.status);
       if (p.ambulance && p.ambulance !== '미선택') pTags.push(`🚑${p.ambulance}`);
-      if (p.hospital) pTags.push(`🏥${p.hospital}`);
+      if (p.hospital) pTags.push(`🏥${escapeHtml(p.hospital)}`);
       if (pTags.length) {
         lines.push(`&nbsp;&nbsp;↳ <b>${pRole}</b>: ${pTags.join(' / ')}`);
       }
     });
   });
 
+  const fn = data.fieldNotesUpdates || {};
+  if (fn.accidentType) lines.push(`• 🚘 <b>사고유형</b>: ${escapeHtml(fn.accidentType)}`);
+  if (Array.isArray(fn.addStatements) && fn.addStatements.length) {
+    fn.addStatements.forEach(s => lines.push(`• 🗣️ <b>진술/경위</b>: ${escapeHtml(s)}`));
+  }
+  if (fn.roadDamage) lines.push(`• 💥 <b>시설·파손</b>: ${escapeHtml(fn.roadDamage)}`);
+  if (fn.fireActions) lines.push(`• 🚒 <b>소방활동</b>: ${escapeHtml(fn.fireActions)}`);
+  if (fn.agencyActions) lines.push(`• 🚓 <b>유관기관</b>: ${escapeHtml(fn.agencyActions)}`);
+  if (fn.resourcesMemo) lines.push(`• 📋 <b>동원/조사</b>: ${escapeHtml(fn.resourcesMemo)}`);
+
   const contentEl = document.getElementById('aiPreviewContent');
   if (lines.length === 0) {
-    contentEl.innerHTML = '<div style="color:#64748b;">추출된 변경 항목이 없습니다. 차량 번호나 탑승자 정보를 조금 더 구체적으로 말씀해 주세요.</div>';
+    contentEl.innerHTML = '<div style="color:#64748b;">추출된 변경 항목이 없습니다. 차량·탑승자나 사고 경위·진술 내용을 조금 더 구체적으로 말씀해 주세요.</div>';
   } else {
     contentEl.innerHTML = lines.join('<br>');
   }
@@ -2290,17 +2603,14 @@ function renderAiPreview(data) {
 function applyVoiceUpdates() {
   if (!pendingAiResult || isSpectator) return;
 
-  // 1. 사고 장소 반영
   if (pendingAiResult.accidentName) {
     document.getElementById('accidentName').value = pendingAiResult.accidentName;
   }
 
-  // 2. 차량별·탑승자별 반영
   (pendingAiResult.vehicleUpdates || []).forEach(upd => {
     const idx = (parseInt(upd.vehicleIndex, 10) || 1) - 1;
     if (idx < 0) return;
 
-    // 기존 차량 수보다 큰 번호거나 신규 차량 요청이면 자동 추가
     while (vehicles.length <= idx) {
       const nextId = vehicles.length + 1;
       vehicles.push({
@@ -2341,7 +2651,6 @@ function applyVoiceUpdates() {
     if (upd.safetyAction !== null && upd.safetyAction !== undefined) v.safetyAction = Boolean(upd.safetyAction);
     if (upd.batteryDisconnect !== null && upd.batteryDisconnect !== undefined) v.batteryDisconnect = Boolean(upd.batteryDisconnect);
 
-    // 탑승자 수 조정
     if (upd.passengers !== null && upd.passengers !== undefined) {
       const targetP = Math.max(0, parseInt(upd.passengers, 10) || 0);
       while (v.persons.length < targetP) {
@@ -2351,7 +2660,6 @@ function applyVoiceUpdates() {
       v.passengers = targetP;
     }
 
-    // 개별 탑승자 정보 반영
     (upd.personUpdates || []).forEach(pUpd => {
       const pIdx = Math.max(0, parseInt(pUpd.personIndex, 10) || 0);
       while (v.persons.length <= pIdx) {
@@ -2366,7 +2674,6 @@ function applyVoiceUpdates() {
       if (pUpd.ambulance && AMBULANCE_OPTIONS.includes(pUpd.ambulance)) p.ambulance = pUpd.ambulance;
       if (pUpd.hospital) p.hospital = String(pUpd.hospital).trim();
 
-      // 생년월일 및 나이 자동 연동
       if (pUpd.birthDate) {
         const cleanDob = String(pUpd.birthDate).replace(/[^0-9]/g, '');
         if (cleanDob.length === 8) {
@@ -2385,7 +2692,6 @@ function applyVoiceUpdates() {
       }
     });
 
-    // 설정 화면 데이터(setupVehicles)도 함께 동기화
     if (!setupVehicles[idx]) {
       setupVehicles[idx] = { type: v.type, customType: v.customType || '', fuel: v.fuel, plate: v.plate, passengers: v.passengers };
     } else {
@@ -2397,6 +2703,21 @@ function applyVoiceUpdates() {
     }
   });
 
+  // 휘발성 팩트 반영
+  const fn = pendingAiResult.fieldNotesUpdates || {};
+  fieldNotes = normalizeFieldNotes(fieldNotes);
+  if (fn.accidentType) fieldNotes.accidentType = fn.accidentType;
+  if (Array.isArray(fn.addStatements) && fn.addStatements.length) {
+    fn.addStatements.forEach(s => {
+      const cleanS = String(s || '').trim();
+      if (cleanS && !fieldNotes.statements.includes(cleanS)) fieldNotes.statements.push(cleanS);
+    });
+  }
+  if (fn.roadDamage) fieldNotes.roadDamage = appendUniqueNote(fieldNotes.roadDamage, fn.roadDamage);
+  if (fn.fireActions) fieldNotes.fireActions = appendUniqueNote(fieldNotes.fireActions, fn.fireActions);
+  if (fn.agencyActions) fieldNotes.agencyActions = appendUniqueNote(fieldNotes.agencyActions, fn.agencyActions);
+  if (fn.resourcesMemo) fieldNotes.resourcesMemo = appendUniqueNote(fieldNotes.resourcesMemo, fn.resourcesMemo);
+
   document.getElementById('vehicleCount').value = vehicles.length;
   renderSetupVehicles();
   render();
@@ -2405,6 +2726,1183 @@ function applyVoiceUpdates() {
 
   document.getElementById('voiceTranscript').value = '';
   closeVoiceModal();
+}
+
+// ==========================================
+// 🌟 서울소방 교통사고 안전사고조사서 생성 · 편집 · 복사 · .docx · 인쇄
+// ==========================================
+let reportBoardImg = null;
+
+function syncFieldNotesToModal() {
+  fieldNotes = normalizeFieldNotes(fieldNotes);
+  const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
+  setVal('fnAccidentType', fieldNotes.accidentType);
+  setVal('fnStatements', fieldNotes.statements.join('\n'));
+  setVal('fnRoadDamage', fieldNotes.roadDamage);
+  setVal('fnFireActions', fieldNotes.fireActions);
+  setVal('fnAgencyActions', fieldNotes.agencyActions);
+  setVal('fnResourcesMemo', fieldNotes.resourcesMemo);
+}
+
+function saveFieldNotesFromModal(showAlert = false) {
+  const getVal = (id) => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+  fieldNotes = {
+    accidentType: getVal('fnAccidentType'),
+    statements: getVal('fnStatements').split('\n').map(s => s.trim()).filter(Boolean),
+    roadDamage: getVal('fnRoadDamage'),
+    fireActions: getVal('fnFireActions'),
+    agencyActions: getVal('fnAgencyActions'),
+    resourcesMemo: getVal('fnResourcesMemo')
+  };
+  if (!isSpectator && typeof window.saveState === 'function') window.saveState();
+  if (showAlert) alert("✅ 현장 휘발성 팩트가 저장되었습니다.");
+}
+
+function openAiReportModal() {
+  if (!vehicles || vehicles.length === 0) {
+    return alert("먼저 현황판 표를 생성해주세요.");
+  }
+  activeArchivedReport = null;
+  currentArchiveId = null;
+  syncFieldNotesToModal();
+  updateReportArchiveBarUI();
+  document.getElementById('reportOverlay').style.display = 'flex';
+}
+
+function closeAiReportModal() {
+  document.getElementById('reportOverlay').style.display = 'none';
+}
+
+function formatDobShort(dob) {
+  const clean = String(dob || '').replace(/[^0-9]/g, '');
+  if (clean.length === 8) {
+    return `${clean.slice(2, 4)}. ${parseInt(clean.slice(4, 6), 10)}. ${parseInt(clean.slice(6, 8), 10)}.`;
+  }
+  return '';
+}
+
+function collectTrafficReportStats() {
+  const accidentName = document.getElementById('accidentName').value.trim() || '영등포구 ○○로 교통사고';
+  const dTime = document.getElementById('dispatchTime').value.trim() || '[확인 필요]';
+  const statusLabelMap = { normal: '양호', treated: '현장처치(미이송)', mild: '경상', severe: '중상' };
+
+  let totalPersons = 0, severeCount = 0, mildCount = 0, treatedCount = 0, normalCount = 0;
+  const ownerRows = [];
+  const casualtyRows = [];
+  const vehicleSummaries = [];
+  const specialFlags = [];
+
+  vehicles.forEach((v, idx) => {
+    const vType = v.type === '기타' ? (v.customType || '기타') : v.type;
+    const personsArr = Array.isArray(v.persons) ? v.persons : (v.persons ? Object.values(v.persons) : []);
+    const specs = [];
+    if (v.fire) specs.push('화재발생');
+    if (v.rollover) specs.push('전복/전도');
+    if (v.entrap) specs.push('끼임');
+    if (v.batteryDisconnect) specs.push('배터리차단');
+    if (v.safetyAction) specs.push('안전조치완료');
+    if (specs.length) specialFlags.push(`차량${idx + 1}(${specs.join(', ')})`);
+
+    vehicleSummaries.push(`차량${idx + 1}: ${vType}/${v.fuel}/${v.plate}, 탑승 ${personsArr.length}명${specs.length ? ' [' + specs.join(', ') + ']' : ''}`);
+
+    const driver = personsArr[0] || {};
+    const dobStr = formatDobShort(driver.birthDate);
+    const dobGender = [dobStr || (driver.age ? `${driver.age}세` : '[확인 필요]'), driver.gender ? `(${driver.gender})` : ''].filter(Boolean).join('');
+
+    ownerRows.push({
+      carType: `${vType} (${v.fuel})`,
+      plate: v.plate || `미상(차량${idx + 1})`,
+      name: driver.name || '[확인 필요]',
+      dobGender: dobGender || '[확인 필요]',
+      phone: '[확인 필요]',
+      note: personsArr.length > 1 ? `운전자 (외 동승 ${personsArr.length - 1}명)` : '운전자'
+    });
+
+    personsArr.forEach((p, pIdx) => {
+      totalPersons++;
+      if (p.status === 'severe') severeCount++;
+      else if (p.status === 'mild') mildCount++;
+      else if (p.status === 'treated') treatedCount++;
+      else normalCount++;
+
+      // 중상·경상·현장처치·병원이송 기록이 있는 대상자는 Ⅳ-4 인명피해 세부 사항 표에 자동 기입
+      if (p.status !== 'normal' || p.hospital || (p.ambulance && p.ambulance !== '미선택')) {
+        const ageOrBirth = p.birthDate && String(p.birthDate).length === 8
+          ? `${String(p.birthDate).slice(2, 4)}년생${p.age ? '(' + p.age + '세)' : ''}`
+          : (p.age ? `${p.age}세` : '[확인 필요]');
+        casualtyRows.push({
+          name: p.name || '[확인 필요]',
+          genderAge: `${p.gender || '미상'}/${ageOrBirth}`,
+          status: statusLabelMap[p.status] || p.status,
+          hospital: p.hospital || (p.status === 'treated' ? '미이송(현장처치)' : '[확인 필요]'),
+          ambulance: (p.ambulance && p.ambulance !== '미선택') ? p.ambulance : '[확인 필요]',
+          note: `차량${idx + 1}(${v.plate}) ${pIdx === 0 ? '운전자' : '동승자'}`
+        });
+      }
+    });
+  });
+
+  const inferredType = fieldNotes.accidentType || (vehicles.length >= 2 ? `차대차 (${vehicles.length}중 사고)` : '단독 / 차대 시설물 [확인 필요]');
+
+  return {
+    accidentName,
+    dTime,
+    accidentType: inferredType,
+    totalVehicles: vehicles.length,
+    totalPersons,
+    severeCount,
+    mildCount,
+    treatedCount,
+    normalCount,
+    injuredTotal: severeCount + mildCount,
+    ownerRows,
+    casualtyRows,
+    vehicleSummaries,
+    specialFlags
+  };
+}
+
+function captureBoardForReport() {
+  return new Promise((resolve) => {
+    const captureTarget = document.getElementById('captureTarget');
+    const boardHolder = document.getElementById('boardHolder');
+    const mainWrap = document.getElementById('mainWrap');
+    const autosaveNote = document.getElementById('autosaveNote');
+
+    const origOverflow = boardHolder.style.overflow;
+    const origMaxWidth = mainWrap.style.maxWidth;
+    const origWidth = captureTarget.style.width;
+    const origNoteDisplay = autosaveNote ? autosaveNote.style.display : '';
+
+    if (autosaveNote) autosaveNote.style.display = 'none';
+    boardHolder.style.overflow = 'visible';
+    mainWrap.style.maxWidth = 'none';
+    captureTarget.style.width = 'max-content';
+
+    setTimeout(() => {
+      html2canvas(captureTarget, {
+        scale: 1.5,
+        backgroundColor: "#f1f5f9",
+        width: captureTarget.scrollWidth,
+        height: captureTarget.scrollHeight,
+        useCORS: true
+      }).then(canvas => {
+        boardHolder.style.overflow = origOverflow;
+        mainWrap.style.maxWidth = origMaxWidth;
+        captureTarget.style.width = origWidth;
+        if (autosaveNote) autosaveNote.style.display = origNoteDisplay;
+
+        resolve({
+          dataUrl: canvas.toDataURL('image/png'),
+          width: canvas.width,
+          height: canvas.height
+        });
+      }).catch(err => {
+        console.error("현황판 캡처 실패:", err);
+        boardHolder.style.overflow = origOverflow;
+        mainWrap.style.maxWidth = origMaxWidth;
+        captureTarget.style.width = origWidth;
+        if (autosaveNote) autosaveNote.style.display = origNoteDisplay;
+        resolve(null);
+      });
+    }, 120);
+  });
+}
+
+async function generateAiReport() {
+  const apiKey = localStorage.getItem('gemini_api_key') || (document.getElementById('geminiApiKeyInput') ? document.getElementById('geminiApiKeyInput').value.trim() : '');
+  if (!apiKey) {
+    alert("먼저 우측 하단 [🎙️ AI 음성 입력] 팝업에서 Gemini API 키를 입력하고 저장해주세요.");
+    return;
+  }
+
+  saveFieldNotesFromModal(false);
+
+  const btn = document.getElementById('btnGenAiReport');
+  const statusEl = document.getElementById('reportStatusMsg');
+  const origText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '⏳ 안전사고조사서 생성 중...';
+  statusEl.textContent = '📷 현황판 캡처 및 타임라인·휘발성 팩트 취합 후 서울소방 안전사고조사서 초안을 작성 중입니다...';
+
+  try {
+    const includeImg = document.getElementById('chkIncludeBoardImg').checked;
+    reportBoardImg = includeImg ? await captureBoardForReport() : null;
+
+    let logsArr = [];
+    try {
+      const snap = await logRef.once('value');
+      if (snap.val()) logsArr = Object.values(snap.val());
+    } catch (e) {
+      console.warn("로그 조회 생략:", e);
+    }
+
+    const stats = collectTrafficReportStats();
+    const payload = {
+      reportDate: getDefaultTimeStr(),
+      authorName: currentUserName,
+      stats,
+      fieldNotes,
+      vehiclesDetail: vehicles,
+      timelineLogs: logsArr.slice(-40)
+    };
+
+    const prompt = `당신은 서울소방재난본부 소속 소방서 재난조사팀 조사관입니다.
+아래 [교통사고 차량별 현황판 · 휘발성 팩트 · 타임라인 데이터]를 바탕으로, 서울소방 공식 「안전사고조사서(교통사고)」 표준 양식과 실무 보고서 문체에 맞춘 기초 초안을 JSON으로 작성하세요.
+
+[현장 데이터]
+${JSON.stringify(payload)}
+
+[핵심 작성 원칙 — 매우 중요]
+1. 이 문서는 조사관이 복귀 후 현장 사진·블랙박스·경찰 조사 내용 등을 보며 최종 보고서를 완성하기 위한 "기초 뼈대"입니다.
+2. 데이터에 없는 사실(정확한 도로명 지번, 종료시각, 전화번호, 구체적 동원 인원·장비, 확정되지 않은 사고원인 등)은 절대 지어내지 말고 반드시 "[확인 필요]" 또는 "[확인 필요: 구체적 확인 항목]"으로 기재하세요.
+3. 문체는 서울소방 안전사고조사서 공문 개조식("~함", "~확인됨", "~판단됨", "~진술함", "○ ...")으로 객관적이고 간결하게 작성하세요.
+4. 각 섹션은 아래 공식 번호 체계를 정확히 유지하세요:
+   - section1 (Ⅰ. 안전사고 개요 & Ⅱ. 사고조사 개요):
+     [Ⅰ. 안전사고 개요]
+     가. 발생일시 / 나. 발생장소 / 다. 사고유형(교통사고 · 다중사고 · 세부유형) / 라. 소유자·점유자(별도 차량별 표 자동 삽입됨을 한 줄 안내) / 마. 피해현황(○ 인명피해: 사상자·중상·경상·현장처치·이송 현황, ○ 재산피해: 부동산·동산) / 바. 동원자원(○ 인원 / ○ 장비)
+     [Ⅱ. 사고조사 개요]
+     가. 조사일시 / 나. 조사자(※ 지휘관) / 다. 사고지점 / 라. 사고원인(원인 미특정 시 추정 또는 사고 논점 기재) / 마. 사고개요(2~3줄 핵심 요약)
+   - section2 (Ⅲ-1. 사고경위 및 발생원인):
+     가. 사고경위
+       1) 사고 발생 이전 상태 및 발생 환경
+       2) 사고 당시 상태 (관련 차량 제원·유형·연료 및 충돌 대상)
+       3) 피해 발생 과정 (충돌·전복·끼임·화재 및 탑승자 상태·이송 경과)
+     나. 사고발생원인 (확보된 운전자·목격자 진술 인용 및 직·간접 원인 검토, 미확정 시 추가 확인 포인트 명시)
+   - section3 (Ⅲ-2. 주요 조치사항):
+     가. 소방 활동 사항 (인명 검색·구급대 1차 처치 및 병원이송, 배터리 전원 차단·안전조치·유류 누출·후방 교통통제 등 현황판 체크와 휘발성 팩트 반영)
+     나. 유관기관 활동사항 (경찰서 교통통제·음주측정·조사, 구청·시설관리공단 노면 정리 등)
+   - section4 (Ⅳ. 기타 사항):
+     1. 대응활동 평가 (가., 나.)
+     2. 시사점 및 재발방지를 위한 제언 (가., 나.)
+     3. 안전사고 조사자 및 조사활동 사항 (가.)
+     (4. 인명피해 세부 사항은 별도 6열 표로 자동 삽입됨을 안내)
+
+[출력 JSON 스키마]
+{
+  "title": "○○구 ○○로 교통사고 안전사고조사서",
+  "section1": "Ⅰ~Ⅱ 본문",
+  "section2": "Ⅲ-1 본문",
+  "section3": "Ⅲ-2 본문",
+  "section4": "Ⅳ 본문"
+}`;
+
+    const rawJson = await callGeminiJsonWithFallback(apiKey, [{ text: prompt }], statusEl);
+    const parsed = JSON.parse(rawJson);
+
+    document.getElementById('repTitle').value = parsed.title || `${stats.accidentName} 안전사고조사서`;
+    document.getElementById('repSec1').value = parsed.section1 || '';
+    document.getElementById('repSec2').value = parsed.section2 || '';
+    document.getElementById('repSec3').value = parsed.section3 || '';
+    document.getElementById('repSec4').value = parsed.section4 || '';
+
+    const previewWrap = document.getElementById('reportDiagramPreviewWrap');
+    const previewImg = document.getElementById('reportDiagramPreviewImg');
+    if (reportBoardImg && reportBoardImg.dataUrl) {
+      previewImg.src = reportBoardImg.dataUrl;
+      previewWrap.style.display = 'block';
+    } else {
+      previewWrap.style.display = 'none';
+    }
+
+    document.getElementById('reportEditorBody').style.display = 'block';
+    statusEl.textContent = '✅ 안전사고조사서 초안 생성 완료! [확인 필요] 항목이나 문구를 수정한 뒤 저장·출력하세요.';
+  } catch (err) {
+    console.error("AI 보고서 생성 오류:", err);
+    statusEl.textContent = '❌ 보고서 생성에 실패했습니다.';
+    alert("❌ AI 보고서 생성 중 오류가 발생했습니다.\n(" + err.message + ")");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = origText;
+  }
+}
+
+function buildReportHtml(includeImageForPrint = false) {
+  const stats = getActiveReportStats();
+  const title = document.getElementById('repTitle').value.trim() || `${stats.accidentName} 안전사고조사서`;
+  const s1 = document.getElementById('repSec1').value.trim();
+  const s2 = document.getElementById('repSec2').value.trim();
+  const s3 = document.getElementById('repSec3').value.trim();
+  const s4 = document.getElementById('repSec4').value.trim();
+  const nowStr = getDefaultTimeStr();
+  const dateDot = `'${nowStr.slice(2, 10).replace(/-/g, '.')}.`;
+  const includePhotoForm = document.getElementById('chkIncludePhotoForm')?.checked;
+
+  const nl2br = (txt) => escapeHtml(txt).replace(/\n/g, '<br>');
+
+  // Ⅰ-라. 소유자·점유자 (차량별) 표
+  const ownerRowsHtml = (stats.ownerRows.length ? stats.ownerRows : [{ carType: '-', plate: '-', name: '[확인 필요]', dobGender: '[확인 필요]', phone: '[확인 필요]', note: '-' }])
+    .map(r => `
+      <tr>
+        <td style="border:1px solid #94a3b8; padding:5px 6px; text-align:center;">${escapeHtml(r.carType)}</td>
+        <td style="border:1px solid #94a3b8; padding:5px 6px; text-align:center; font-weight:bold;">${escapeHtml(r.plate)}</td>
+        <td style="border:1px solid #94a3b8; padding:5px 6px; text-align:center;">${escapeHtml(r.name)}</td>
+        <td style="border:1px solid #94a3b8; padding:5px 6px; text-align:center;">${escapeHtml(r.dobGender)}</td>
+        <td style="border:1px solid #94a3b8; padding:5px 6px; text-align:center;">${escapeHtml(r.phone)}</td>
+        <td style="border:1px solid #94a3b8; padding:5px 6px; text-align:center;">${escapeHtml(r.note)}</td>
+      </tr>
+    `).join('');
+
+  const ownerTableHtml = `
+    <div style="font-size:13px; font-weight:bold; margin:10px 0 6px;">[Ⅰ-라. 관련 차량 및 소유자·점유자 현황]</div>
+    <table style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:14px;">
+      <tr style="background:#e2e8f0;">
+        <th style="border:1px solid #94a3b8; padding:6px;">차종</th>
+        <th style="border:1px solid #94a3b8; padding:6px;">차량번호</th>
+        <th style="border:1px solid #94a3b8; padding:6px;">이름</th>
+        <th style="border:1px solid #94a3b8; padding:6px;">생년월일(성별)</th>
+        <th style="border:1px solid #94a3b8; padding:6px;">전화번호</th>
+        <th style="border:1px solid #94a3b8; padding:6px;">비고</th>
+      </tr>
+      ${ownerRowsHtml}
+    </table>
+  `;
+
+  // Ⅳ-4. 인명피해 세부 사항 표
+  const casualtyRowsHtml = (stats.casualtyRows.length ? stats.casualtyRows : [{ name: '해당 없음', genderAge: '-', status: '특이 부상자 없음', hospital: '-', ambulance: '-', note: '-' }])
+    .map(r => `
+      <tr>
+        <td style="border:1px solid #94a3b8; padding:5px 6px; text-align:center;">${escapeHtml(r.name)}</td>
+        <td style="border:1px solid #94a3b8; padding:5px 6px; text-align:center;">${escapeHtml(r.genderAge)}</td>
+        <td style="border:1px solid #94a3b8; padding:5px 6px; text-align:center;">${escapeHtml(r.status)}</td>
+        <td style="border:1px solid #94a3b8; padding:5px 6px; text-align:center;">${escapeHtml(r.hospital)}</td>
+        <td style="border:1px solid #94a3b8; padding:5px 6px; text-align:center;">${escapeHtml(r.ambulance)}</td>
+        <td style="border:1px solid #94a3b8; padding:5px 6px; text-align:center;">${escapeHtml(r.note)}</td>
+      </tr>
+    `).join('');
+
+  const casualtyTableHtml = `
+    <div style="font-size:13px; font-weight:bold; margin:12px 0 6px;">4. 인명피해 세부 사항</div>
+    <table style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:14px;">
+      <tr style="background:#e2e8f0;">
+        <th style="border:1px solid #94a3b8; padding:6px;">성명</th>
+        <th style="border:1px solid #94a3b8; padding:6px;">성별/나이</th>
+        <th style="border:1px solid #94a3b8; padding:6px;">부상상태</th>
+        <th style="border:1px solid #94a3b8; padding:6px;">이송병원</th>
+        <th style="border:1px solid #94a3b8; padding:6px;">구급대</th>
+        <th style="border:1px solid #94a3b8; padding:6px;">비고</th>
+      </tr>
+      ${casualtyRowsHtml}
+    </table>
+  `;
+
+  const boardImgHtml = (includeImageForPrint && document.getElementById('chkIncludeBoardImg').checked && reportBoardImg)
+    ? `<div style="margin:14px 0; text-align:center;">
+         <div style="font-size:12px; font-weight:bold; color:#475569; margin-bottom:6px;">[참고] 교통사고 차량별 현황판 캡처</div>
+         <img src="${reportBoardImg.dataUrl}" style="max-width:100%; border:1px solid #cbd5e1;">
+       </div>`
+    : '';
+
+  const photoFormHtml = includePhotoForm ? `
+    <div style="page-break-before:always; margin-top:20px;">
+      <h3 style="font-size:15px; color:#1e293b; border-bottom:2px solid #1e293b; padding-bottom:4px;">붙임. 현장 사진</h3>
+      <div style="font-size:11.5px; color:#475569; margin-bottom:10px;">※ 사진 크기(147×98mm), 해상도(1024×682 권장) — 사고 발생 지점, 현장 전경, 차량·시설물 파손, 구조·배터리·도로 안전조치 순 첨부</div>
+      ${[1, 2].map(num => `
+        <table style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:14px;">
+          <tr><td colspan="3" style="border:1px solid #94a3b8; height:145px; text-align:center; color:#64748b; background:#f8fafc;">[사진 ${num} 삽입 영역 — 가로 147mm × 세로 98mm]</td></tr>
+          <tr style="background:#e2e8f0;">
+            <th style="border:1px solid #94a3b8; padding:6px; width:18%;">사진 ${num}</th>
+            <td style="border:1px solid #94a3b8; padding:6px; width:56%; background:#fff;">사진 제목: [확인 필요]</td>
+            <td style="border:1px solid #94a3b8; padding:6px; width:26%; background:#fff; text-align:center;">촬영날짜: ${dateDot}</td>
+          </tr>
+          <tr><td colspan="3" style="border:1px solid #94a3b8; padding:8px;">○ 사진 설명: [사고 현장·파손·조치 상태 상세 기재]</td></tr>
+        </table>
+      `).join('')}
+    </div>
+  ` : '';
+
+  return `
+    <div style="font-family:'Malgun Gothic','맑은 고딕',sans-serif; color:#0f172a; line-height:1.6;">
+      <h2 style="text-align:center; font-size:20px; border-bottom:2.5px solid #1e293b; padding-bottom:8px; margin:0 0 8px 0;">${escapeHtml(title)}</h2>
+      <div style="text-align:right; font-size:11.5px; color:#475569; margin-bottom:14px;">초안 작성일시: ${nowStr} | 작성자: ${escapeHtml(currentUserName)}</div>
+
+      <h3 style="font-size:14.5px; color:#1e293b; background:#f1f5f9; border-left:4px solid #1e293b; padding:5px 8px; margin:14px 0 8px;">Ⅰ. 안전사고 개요 &amp; Ⅱ. 사고조사 개요</h3>
+      <div style="font-size:13px; margin-bottom:10px;">${nl2br(s1)}</div>
+      ${ownerTableHtml}
+
+      <h3 style="font-size:14.5px; color:#1e293b; background:#f1f5f9; border-left:4px solid #1e293b; padding:5px 8px; margin:14px 0 8px;">Ⅲ. 사고조사 결과 — 1. 사고경위 및 발생원인</h3>
+      <div style="font-size:13px; margin-bottom:12px;">${nl2br(s2)}</div>
+
+      <h3 style="font-size:14.5px; color:#1e293b; background:#f1f5f9; border-left:4px solid #1e293b; padding:5px 8px; margin:14px 0 8px;">Ⅲ. 사고조사 결과 — 2. 주요 조치사항</h3>
+      <div style="font-size:13px; margin-bottom:12px;">${nl2br(s3)}</div>
+
+      <h3 style="font-size:14.5px; color:#1e293b; background:#f1f5f9; border-left:4px solid #1e293b; padding:5px 8px; margin:14px 0 8px;">Ⅳ. 기타 사항</h3>
+      <div style="font-size:13px; margin-bottom:10px;">${nl2br(s4)}</div>
+      ${casualtyTableHtml}
+      ${boardImgHtml}
+      ${photoFormHtml}
+    </div>
+  `;
+}
+
+async function copyFormattedReport() {
+  const title = document.getElementById('repTitle').value.trim();
+  const s1 = document.getElementById('repSec1').value.trim();
+  const s2 = document.getElementById('repSec2').value.trim();
+  const s3 = document.getElementById('repSec3').value.trim();
+  const s4 = document.getElementById('repSec4').value.trim();
+
+  const htmlStr = buildReportHtml(false);
+  const plainStr = `${title}\n\n[Ⅰ. 안전사고 개요 & Ⅱ. 사고조사 개요]\n${s1}\n\n[Ⅲ-1. 사고경위 및 발생원인]\n${s2}\n\n[Ⅲ-2. 주요 조치사항]\n${s3}\n\n[Ⅳ. 기타 사항]\n${s4}`;
+
+  try {
+    if (navigator.clipboard && window.ClipboardItem) {
+      const item = new ClipboardItem({
+        'text/html': new Blob([htmlStr], { type: 'text/html' }),
+        'text/plain': new Blob([plainStr], { type: 'text/plain' })
+      });
+      await navigator.clipboard.write([item]);
+      alert("✅ 안전사고조사서 표와 내용이 복사되었습니다.\n한글(HWP)이나 워드 문서에서 붙여넣기(Ctrl+V) 하세요.");
+      return;
+    }
+  } catch (e) {
+    console.warn("Rich HTML 복사 실패, 일반 텍스트 복사로 전환:", e);
+  }
+
+  const ta = document.createElement('textarea');
+  ta.value = plainStr;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  document.body.removeChild(ta);
+  alert("✅ 조사서 텍스트가 복사되었습니다.");
+}
+
+function dataUrlToUint8Array(dataUrl) {
+  const base64 = dataUrl.split(',')[1];
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+async function downloadDocxReport() {
+  if (!window.docx) {
+    return alert("워드(.docx) 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침 후 다시 시도해주세요.");
+  }
+
+  try {
+    const {
+      Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
+      ImageRun, AlignmentType, WidthType, BorderStyle, ShadingType, PageBreak
+    } = window.docx;
+
+    const stats = getActiveReportStats();
+    const title = document.getElementById('repTitle').value.trim() || `${stats.accidentName} 안전사고조사서`;
+    const nowStr = getDefaultTimeStr();
+    const dateDot = `'${nowStr.slice(2, 10).replace(/-/g, '.')}.`;
+    const includePhotoForm = document.getElementById('chkIncludePhotoForm')?.checked;
+
+    const makeCell = (text, isHeader = false, widthPct = 16, align = AlignmentType.CENTER, colSpan = 1) => new TableCell({
+      columnSpan: colSpan,
+      width: { size: widthPct, type: WidthType.PERCENTAGE },
+      shading: isHeader ? { type: ShadingType.CLEAR, fill: 'E2E8F0' } : undefined,
+      margins: { top: 75, bottom: 75, left: 80, right: 80 },
+      children: [new Paragraph({
+        alignment: align,
+        children: [new TextRun({ text: String(text || '-'), font: '맑은 고딕', size: 18, bold: isHeader })]
+      })]
+    });
+
+    const addSectionHeading = (arr, headingText) => {
+      arr.push(new Paragraph({
+        spacing: { before: 240, after: 100 },
+        shading: { type: ShadingType.CLEAR, fill: 'F1F5F9' },
+        border: { left: { color: '1E293B', space: 6, style: BorderStyle.SINGLE, size: 18 } },
+        children: [new TextRun({ text: headingText, font: '맑은 고딕', size: 24, bold: true, color: '1E293B' })]
+      }));
+    };
+
+    const addMultilineText = (arr, rawText) => {
+      String(rawText || '').split('\n').forEach(line => {
+        arr.push(new Paragraph({
+          spacing: { after: 75 },
+          children: [new TextRun({ text: line, font: '맑은 고딕', size: 20, color: '0F172A' })]
+        }));
+      });
+    };
+
+    const children = [
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { after: 100 },
+        border: { bottom: { color: '1E293B', space: 6, style: BorderStyle.SINGLE, size: 14 } },
+        children: [new TextRun({ text: title, font: '맑은 고딕', size: 32, bold: true, color: '0F172A' })]
+      }),
+      new Paragraph({
+        alignment: AlignmentType.RIGHT,
+        spacing: { after: 140 },
+        children: [new TextRun({ text: `초안 작성일시: ${nowStr} | 작성자: ${currentUserName}`, font: '맑은 고딕', size: 18, color: '475569' })]
+      })
+    ];
+
+    // Ⅰ~Ⅱ
+    addSectionHeading(children, 'Ⅰ. 안전사고 개요 & Ⅱ. 사고조사 개요');
+    addMultilineText(children, document.getElementById('repSec1').value);
+
+    // Ⅰ-라. 소유자·점유자(차량별) 표
+    children.push(new Paragraph({
+      spacing: { before: 140, after: 60 },
+      children: [new TextRun({ text: '[Ⅰ-라. 관련 차량 및 소유자·점유자 현황]', font: '맑은 고딕', size: 20, bold: true, color: '1E293B' })]
+    }));
+    const oData = stats.ownerRows.length ? stats.ownerRows : [{ carType: '-', plate: '-', name: '[확인 필요]', dobGender: '[확인 필요]', phone: '[확인 필요]', note: '-' }];
+    children.push(new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      rows: [
+        new TableRow({
+          children: [
+            makeCell('차종', true, 16), makeCell('차량번호', true, 18), makeCell('이름', true, 14),
+            makeCell('생년월일(성별)', true, 18), makeCell('전화번호', true, 16), makeCell('비고', true, 18)
+          ]
+        }),
+        ...oData.map(r => new TableRow({
+          children: [
+            makeCell(r.carType, false, 16), makeCell(r.plate, false, 18), makeCell(r.name, false, 14),
+            makeCell(r.dobGender, false, 18), makeCell(r.phone, false, 16), makeCell(r.note, false, 18)
+          ]
+        }))
+      ]
+    }));
+
+    // Ⅲ-1
+    addSectionHeading(children, 'Ⅲ. 사고조사 결과 — 1. 사고경위 및 발생원인');
+    addMultilineText(children, document.getElementById('repSec2').value);
+
+    // Ⅲ-2
+    addSectionHeading(children, 'Ⅲ. 사고조사 결과 — 2. 주요 조치사항');
+    addMultilineText(children, document.getElementById('repSec3').value);
+
+    // Ⅳ
+    addSectionHeading(children, 'Ⅳ. 기타 사항');
+    addMultilineText(children, document.getElementById('repSec4').value);
+
+    // Ⅳ-4. 인명피해 세부 사항 표
+    children.push(new Paragraph({
+      spacing: { before: 140, after: 60 },
+      children: [new TextRun({ text: '4. 인명피해 세부 사항', font: '맑은 고딕', size: 20, bold: true, color: '1E293B' })]
+    }));
+    const cData = stats.casualtyRows.length ? stats.casualtyRows : [{ name: '해당 없음', genderAge: '-', status: '특이 부상자 없음', hospital: '-', ambulance: '-', note: '-' }];
+    children.push(new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      rows: [
+        new TableRow({
+          children: [
+            makeCell('성명', true, 14), makeCell('성별/나이', true, 16), makeCell('부상상태', true, 16),
+            makeCell('이송병원', true, 18), makeCell('구급대', true, 14), makeCell('비고', true, 22)
+          ]
+        }),
+        ...cData.map(r => new TableRow({
+          children: [
+            makeCell(r.name, false, 14), makeCell(r.genderAge, false, 16), makeCell(r.status, false, 16),
+            makeCell(r.hospital, false, 18), makeCell(r.ambulance, false, 14), makeCell(r.note, false, 22)
+          ]
+        }))
+      ]
+    }));
+
+    // 참고: 현황판 캡처 이미지
+    if (document.getElementById('chkIncludeBoardImg').checked && reportBoardImg && reportBoardImg.dataUrl) {
+      let imgW = 560;
+      let imgH = Math.round(imgW * (reportBoardImg.height / reportBoardImg.width));
+      if (imgH > 580) {
+        imgH = 580;
+        imgW = Math.round(imgH * (reportBoardImg.width / reportBoardImg.height));
+      }
+      children.push(
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          spacing: { before: 200, after: 80 },
+          children: [new TextRun({ text: '[참고] 교통사고 차량별 현황판 캡처', font: '맑은 고딕', size: 19, bold: true, color: '475569' })]
+        }),
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          spacing: { after: 140 },
+          children: [new ImageRun({
+            data: dataUrlToUint8Array(reportBoardImg.dataUrl),
+            transformation: { width: imgW, height: imgH }
+          })]
+        })
+      );
+    }
+
+    // 붙임: 현장 사진 대지 틀
+    if (includePhotoForm) {
+      children.push(new Paragraph({ children: [new PageBreak()] }));
+      addSectionHeading(children, '붙임. 현장 사진');
+      children.push(new Paragraph({
+        spacing: { after: 120 },
+        children: [new TextRun({ text: '※ 사진 크기(147×98mm), 해상도(1024×682 권장) — 사고 발생 지점, 현장 전경, 시설물·차량 파손, 구조·배터리·도로 안전조치 순 첨부', font: '맑은 고딕', size: 17, color: '475569' })]
+      }));
+
+      [1, 2].forEach(num => {
+        children.push(new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          rows: [
+            new TableRow({
+              children: [new TableCell({
+                columnSpan: 3,
+                width: { size: 100, type: WidthType.PERCENTAGE },
+                shading: { type: ShadingType.CLEAR, fill: 'F8FAFC' },
+                margins: { top: 600, bottom: 600, left: 120, right: 120 },
+                children: [new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  children: [new TextRun({ text: `[사진 ${num} 삽입 영역 — 가로 147mm × 세로 98mm / 해상도 1024×682 권장]`, font: '맑은 고딕', size: 18, color: '64748B' })]
+                })]
+              })]
+            }),
+            new TableRow({
+              children: [
+                makeCell(`사진 ${num}`, true, 18, AlignmentType.CENTER),
+                makeCell('사진 제목: [확인 필요]', false, 56, AlignmentType.LEFT),
+                makeCell(`촬영날짜: ${dateDot}`, false, 26, AlignmentType.CENTER)
+              ]
+            }),
+            new TableRow({
+              children: [makeCell('○ 사진 설명: [사고 현장·파손·조치 상태 상세 기재]', false, 100, AlignmentType.LEFT, 3)]
+            })
+          ]
+        }));
+        children.push(new Paragraph({ spacing: { after: 160 }, children: [] }));
+      });
+    }
+
+    const doc = new Document({
+      sections: [{
+        properties: { page: { margin: { top: 900, right: 900, bottom: 900, left: 900 } } },
+        children
+      }]
+    });
+
+    const blob = await Packer.toBlob(doc);
+    const now = new Date();
+    const dateTag = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`;
+    const safeName = stats.accidentName.replace(/[\\/:*?"<>|]/g, '').trim().slice(0, 20) || '교통사고';
+    const fileName = `안전사고조사서_${safeName}_${dateTag}.docx`;
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+
+    alert(`✅ 서울소방 안전사고조사서 워드 파일 저장 완료!\n파일명: [${fileName}]\n\n한글(HWP)에서 바로 열어 [확인 필요] 항목과 현장 사진을 보완하실 수 있습니다.`);
+  } catch (err) {
+    console.error("DOCX 생성 실패:", err);
+    alert("❌ 워드(.docx) 파일 생성 중 오류가 발생했습니다.\n(" + err.message + ")");
+  }
+}
+
+function printAiReport() {
+  const htmlContent = buildReportHtml(true);
+  const printWin = window.open('', '_blank', 'width=900,height=1000');
+  if (!printWin) {
+    return alert("팝업이 차단되어 인쇄 창을 열 수 없습니다.\n브라우저 팝업 차단을 해제하거나 [📥 워드(.docx) 저장]을 이용해 주세요.");
+  }
+  printWin.document.open();
+  printWin.document.write(`
+    <!DOCTYPE html>
+    <html lang="ko">
+    <head>
+      <meta charset="UTF-8">
+      <title>교통사고 안전사고조사서 인쇄</title>
+      <style>
+        @page { size: A4; margin: 15mm; }
+        body { margin: 0; padding: 16px; background: #fff; }
+        @media print { body { padding: 0; } }
+      </style>
+    </head>
+    <body>
+      ${htmlContent}
+      <script>
+        window.onload = function() { setTimeout(function() { window.print(); }, 250); };
+      <\/script>
+    </body>
+    </html>
+  `);
+  printWin.document.close();
+}
+
+// ==========================================
+// 🌟 Firebase 교통사고 보고서 보관함 (저장 · 수정 · 검색 · 복원 · CSV 대장)
+// ==========================================
+function normalizeTrafficStats(s) {
+  const src = s || {};
+  const toArr = (v) => Array.isArray(v) ? v : (v ? Object.values(v) : []);
+  return {
+    accidentName: src.accidentName || '교통사고',
+    dTime: src.dTime || '[확인 필요]',
+    accidentType: src.accidentType || '교통사고',
+    totalVehicles: Number(src.totalVehicles) || 0,
+    totalPersons: Number(src.totalPersons) || 0,
+    severeCount: Number(src.severeCount) || 0,
+    mildCount: Number(src.mildCount) || 0,
+    treatedCount: Number(src.treatedCount) || 0,
+    normalCount: Number(src.normalCount) || 0,
+    injuredTotal: Number(src.injuredTotal) || 0,
+    ownerRows: toArr(src.ownerRows),
+    casualtyRows: toArr(src.casualtyRows),
+    vehicleSummaries: toArr(src.vehicleSummaries),
+    specialFlags: toArr(src.specialFlags)
+  };
+}
+
+function getActiveReportStats() {
+  if (activeArchivedReport && activeArchivedReport.stats) {
+    return normalizeTrafficStats(activeArchivedReport.stats);
+  }
+  return collectTrafficReportStats();
+}
+
+function updateReportArchiveBarUI() {
+  const bar = document.getElementById('reportArchiveBar');
+  const txt = document.getElementById('reportArchiveStateText');
+  const btnSave = document.getElementById('btnSaveArchive');
+  const btnNew = document.getElementById('btnSaveArchiveNew');
+  if (!bar) return;
+
+  if (isSpectator) {
+    bar.style.display = 'none';
+    return;
+  }
+  bar.style.display = 'flex';
+  if (currentArchiveId) {
+    txt.textContent = '📂 보관함 기록 열람 중 (수정 후 덮어쓰기 가능)';
+    btnSave.textContent = '💾 변경내용 덮어쓰기';
+    btnNew.style.display = 'inline-block';
+  } else {
+    txt.textContent = '☁️ Firebase 보관함에 영구 저장할 수 있습니다.';
+    btnSave.textContent = '💾 보관함에 저장';
+    btnNew.style.display = 'none';
+  }
+}
+
+function compressBoardImgToJpeg(imgObj) {
+  return new Promise((resolve) => {
+    if (!imgObj || !imgObj.dataUrl) return resolve(null);
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 1200;
+      let w = img.width;
+      let h = img.height;
+      if (w > maxW) {
+        h = Math.round(h * (maxW / w));
+        w = maxW;
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      resolve({ dataUrl: canvas.toDataURL('image/jpeg', 0.72), width: w, height: h });
+    };
+    img.onerror = () => resolve(null);
+    img.src = imgObj.dataUrl;
+  });
+}
+
+function makeArchiveId() {
+  const now = new Date();
+  const stamp = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}${String(now.getSeconds()).padStart(2,'0')}`;
+  const rand = Math.random().toString(36).slice(2, 6);
+  return `tr_${stamp}_${rand}`;
+}
+
+async function saveCurrentReportToArchive(forceNew = false) {
+  if (isSpectator) return alert('👀 관전 모드에서는 보관함에 저장할 수 없습니다.');
+
+  const btn = document.getElementById('btnSaveArchive');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ 저장 중...'; }
+
+  try {
+    saveFieldNotesFromModal(false);
+    const stats = getActiveReportStats();
+    const isUpdate = !forceNew && Boolean(currentArchiveId);
+    const reportId = isUpdate ? currentArchiveId : makeArchiveId();
+    const nowStr = getDefaultTimeStr();
+    const nowIso = new Date().toISOString();
+
+    const title = document.getElementById('repTitle').value.trim() || `${stats.accidentName} 안전사고조사서`;
+    const sections = {
+      sec1: document.getElementById('repSec1').value || '',
+      sec2: document.getElementById('repSec2').value || '',
+      sec3: document.getElementById('repSec3').value || '',
+      sec4: document.getElementById('repSec4').value || ''
+    };
+
+    let savedImg = null;
+    if (document.getElementById('chkIncludeBoardImg')?.checked && reportBoardImg) {
+      savedImg = await compressBoardImgToJpeg(reportBoardImg);
+    }
+
+    let boardSnapshot = null;
+    let logsSnapshot = [];
+    if (activeArchivedReport && activeArchivedReport.boardSnapshot) {
+      boardSnapshot = activeArchivedReport.boardSnapshot;
+      logsSnapshot = activeArchivedReport.logs || [];
+    } else {
+      boardSnapshot = {
+        accidentName: document.getElementById('accidentName').value || '',
+        dispatchTime: document.getElementById('dispatchTime').value || '',
+        vehicleCount: document.getElementById('vehicleCount').value || String(vehicles.length || 2),
+        vehicles: vehicles,
+        setupVehicles: setupVehicles,
+        fieldNotes: fieldNotes
+      };
+      try {
+        const snap = await logRef.once('value');
+        if (snap.val()) logsSnapshot = Object.values(snap.val());
+      } catch (e) {}
+    }
+
+    const platesStr = (stats.ownerRows || []).map(r => r.plate).filter(Boolean).join(', ');
+    const indexEntry = {
+      id: reportId,
+      title,
+      accidentName: stats.accidentName,
+      dispatchTime: stats.dTime,
+      accidentType: stats.accidentType,
+      plates: platesStr || '-',
+      totalVehicles: stats.totalVehicles,
+      totalPersons: stats.totalPersons,
+      severeCount: stats.severeCount,
+      mildCount: stats.mildCount,
+      treatedCount: stats.treatedCount,
+      specialFlags: stats.specialFlags.join(' / ') || '-',
+      authorName: currentUserName,
+      authorUid: currentUserUid,
+      isAutoBackup: false,
+      savedAt: nowIso,
+      savedAtStr: nowStr
+    };
+
+    const detailEntry = {
+      id: reportId,
+      title,
+      authorName: currentUserName,
+      authorUid: currentUserUid,
+      savedAt: nowIso,
+      savedAtStr: nowStr,
+      stats,
+      fieldNotes,
+      sections,
+      boardImg: savedImg,
+      boardSnapshot,
+      logs: logsSnapshot
+    };
+
+    await Promise.all([
+      reportsIndexRef.child(reportId).set(indexEntry),
+      reportsDetailRef.child(reportId).set(detailEntry)
+    ]);
+
+    currentArchiveId = reportId;
+    activeArchivedReport = detailEntry;
+    isCurrentBoardArchived = true;
+    updateReportArchiveBarUI();
+    writeLog('조사서 보관함 저장', `[${title}] ${isUpdate ? '수정 저장' : '신규 저장'}`);
+
+    alert(`✅ 조사서 보관함에 ${isUpdate ? '수정 저장' : '저장'}되었습니다!\n상단 [📚 보고서 보관함]에서 언제든 다시 열람·수정할 수 있습니다.`);
+  } catch (err) {
+    console.error('보관함 저장 실패:', err);
+    alert('❌ 보관함 저장에 실패했습니다.\n(' + err.message + ')');
+  } finally {
+    if (btn) { btn.disabled = false; updateReportArchiveBarUI(); }
+  }
+}
+
+async function quickArchiveBeforeReset() {
+  try {
+    const stats = collectTrafficReportStats();
+    const reportId = makeArchiveId();
+    const nowStr = getDefaultTimeStr();
+    const nowIso = new Date().toISOString();
+    const rawImg = await captureBoardForReport();
+    const savedImg = rawImg ? await compressBoardImgToJpeg(rawImg) : null;
+
+    let logsSnapshot = [];
+    try {
+      const snap = await logRef.once('value');
+      if (snap.val()) logsSnapshot = Object.values(snap.val());
+    } catch (e) {}
+
+    const title = `[자동백업] ${stats.accidentName}`;
+    const boardSnapshot = {
+      accidentName: document.getElementById('accidentName').value || '',
+      dispatchTime: document.getElementById('dispatchTime').value || '',
+      vehicleCount: document.getElementById('vehicleCount').value || String(vehicles.length || 2),
+      vehicles: vehicles,
+      setupVehicles: setupVehicles,
+      fieldNotes: fieldNotes
+    };
+
+    const platesStr = (stats.ownerRows || []).map(r => r.plate).filter(Boolean).join(', ');
+    const indexEntry = {
+      id: reportId,
+      title,
+      accidentName: stats.accidentName,
+      dispatchTime: stats.dTime,
+      accidentType: stats.accidentType,
+      plates: platesStr || '-',
+      totalVehicles: stats.totalVehicles,
+      totalPersons: stats.totalPersons,
+      severeCount: stats.severeCount,
+      mildCount: stats.mildCount,
+      treatedCount: stats.treatedCount,
+      specialFlags: stats.specialFlags.join(' / ') || '-',
+      authorName: currentUserName,
+      authorUid: currentUserUid,
+      isAutoBackup: true,
+      savedAt: nowIso,
+      savedAtStr: nowStr
+    };
+
+    const detailEntry = {
+      id: reportId,
+      title,
+      authorName: currentUserName,
+      authorUid: currentUserUid,
+      savedAt: nowIso,
+      savedAtStr: nowStr,
+      stats,
+      fieldNotes,
+      sections: {
+        sec1: `[자동백업] 초기화 전 현황판 스냅샷입니다.\n· 장소: ${stats.accidentName}\n· 신고접수: ${stats.dTime}\n· 규모: 차량 ${stats.totalVehicles}대 / 탑승 ${stats.totalPersons}명 (중상 ${stats.severeCount}, 경상 ${stats.mildCount}, 현장처치 ${stats.treatedCount})`,
+        sec2: '※ [현황판 복원] 후 [✨ 안전사고조사서 초안 생성]을 누르면 전체 AI 조사서를 생성할 수 있습니다.',
+        sec3: stats.vehicleSummaries.join('\n'),
+        sec4: '[확인 필요]'
+      },
+      boardImg: savedImg,
+      boardSnapshot,
+      logs: logsSnapshot
+    };
+
+    await Promise.all([
+      reportsIndexRef.child(reportId).set(indexEntry),
+      reportsDetailRef.child(reportId).set(detailEntry)
+    ]);
+    isCurrentBoardArchived = true;
+    return true;
+  } catch (err) {
+    console.error('자동 백업 실패:', err);
+    return false;
+  }
+}
+
+function openArchiveModal() {
+  if (isSpectator) {
+    return alert('👀 관전 모드에서는 보고서 보관함을 열람할 수 없습니다.');
+  }
+  const ov = document.getElementById('archiveOverlay');
+  ov.style.display = 'flex';
+  const box = document.getElementById('archiveListContainer');
+  box.innerHTML = '<div style="text-align:center; padding:30px 0; color:#94a3b8; font-weight:600;">보관함을 불러오는 중...</div>';
+
+  reportsIndexRef.orderByChild('savedAt').once('value').then(snap => {
+    const raw = snap.val() || {};
+    archiveIndexCache = Object.values(raw).sort((a, b) => String(b.savedAt || '').localeCompare(String(a.savedAt || '')));
+    renderArchiveList();
+  }).catch(err => {
+    console.error('보관함 조회 실패:', err);
+    box.innerHTML = `<div style="text-align:center; padding:24px; color:#dc2626; font-weight:700;">보관함을 불러오지 못했습니다.<br><span style="font-size:12px; color:#64748b;">(${escapeHtml(err.message)})</span></div>`;
+  });
+}
+
+function closeArchiveModal() {
+  document.getElementById('archiveOverlay').style.display = 'none';
+}
+
+function renderArchiveList() {
+  const box = document.getElementById('archiveListContainer');
+  const cntEl = document.getElementById('archiveTotalCount');
+  const q = (document.getElementById('archiveSearchInput')?.value || '').trim().toLowerCase();
+
+  const filtered = archiveIndexCache.filter(item => {
+    if (!q) return true;
+    const target = `${item.title || ''} ${item.accidentName || ''} ${item.dispatchTime || ''} ${item.plates || ''} ${item.accidentType || ''} ${item.authorName || ''}`.toLowerCase();
+    return target.includes(q);
+  });
+
+  if (cntEl) cntEl.textContent = `(${filtered.length}건)`;
+
+  if (filtered.length === 0) {
+    box.innerHTML = '<div style="text-align:center; padding:34px 0; color:#94a3b8; font-weight:600;">저장된 조사서가 없습니다.</div>';
+    return;
+  }
+
+  box.innerHTML = filtered.map(item => {
+    const canDelete = isAdminUser || (currentUserUid && item.authorUid === currentUserUid);
+    const backupTag = item.isAutoBackup ? `<span class="archive-badge backup">자동백업</span>` : '';
+    return `
+      <div class="archive-card">
+        <div class="archive-card-head">
+          <div class="archive-card-title">${escapeHtml(item.title || item.accidentName)}</div>
+          <span style="font-size:11px; color:#64748b; white-space:nowrap;">${escapeHtml(item.savedAtStr || '')}</span>
+        </div>
+        <div class="archive-card-meta">
+          신고: ${escapeHtml(item.dispatchTime || '-')} · 유형: ${escapeHtml(item.accidentType || '-')} · 작성: ${escapeHtml(item.authorName || '-')}
+        </div>
+        <div class="archive-badges">
+          ${backupTag}
+          <span class="archive-badge">🚗 차량 ${item.totalVehicles || 0}대 / 탑승 ${item.totalPersons || 0}명</span>
+          <span class="archive-badge severe">🔴 중상 ${item.severeCount || 0}</span>
+          <span class="archive-badge mild">🟡 경상 ${item.mildCount || 0}</span>
+          ${item.specialFlags && item.specialFlags !== '-' ? `<span class="archive-badge spec">⚡ ${escapeHtml(item.specialFlags)}</span>` : ''}
+        </div>
+        <div class="archive-actions">
+          <button type="button" class="small" onclick="openArchivedReport('${item.id}')" style="background:#0071e3; color:#fff;">📄 조사서 열람·수정</button>
+          <button type="button" class="small secondary" onclick="restoreBoardFromArchive('${item.id}')" style="border:1px solid #cbd5e1; font-weight:700;">🔄 현황판 복원</button>
+          ${canDelete ? `<button type="button" class="small danger" onclick="deleteArchivedReport('${item.id}')">삭제</button>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function openArchivedReport(reportId) {
+  try {
+    const snap = await reportsDetailRef.child(reportId).once('value');
+    const detail = snap.val();
+    if (!detail) return alert('조사서 상세 데이터를 찾을 수 없습니다.');
+
+    currentArchiveId = reportId;
+    activeArchivedReport = detail;
+    activeArchivedReport.stats = normalizeTrafficStats(detail.stats);
+
+    const fn = normalizeFieldNotes(detail.fieldNotes);
+    const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
+    setVal('fnAccidentType', fn.accidentType);
+    setVal('fnStatements', fn.statements.join('\n'));
+    setVal('fnRoadDamage', fn.roadDamage);
+    setVal('fnFireActions', fn.fireActions);
+    setVal('fnAgencyActions', fn.agencyActions);
+    setVal('fnResourcesMemo', fn.resourcesMemo);
+
+    reportBoardImg = detail.boardImg || null;
+
+    const sec = detail.sections || {};
+    setVal('repTitle', detail.title || '');
+    setVal('repSec1', sec.sec1 || '');
+    setVal('repSec2', sec.sec2 || '');
+    setVal('repSec3', sec.sec3 || '');
+    setVal('repSec4', sec.sec4 || '');
+
+    const previewWrap = document.getElementById('reportDiagramPreviewWrap');
+    const previewImg = document.getElementById('reportDiagramPreviewImg');
+    if (reportBoardImg && reportBoardImg.dataUrl) {
+      previewImg.src = reportBoardImg.dataUrl;
+      previewWrap.style.display = 'block';
+    } else {
+      previewWrap.style.display = 'none';
+    }
+
+    document.getElementById('reportEditorBody').style.display = 'block';
+    document.getElementById('reportStatusMsg').textContent = `📂 보관함 기록(${detail.savedAtStr || ''})을 불러왔습니다. 수정 후 덮어쓰기하거나 .docx로 저장할 수 있습니다.`;
+    updateReportArchiveBarUI();
+
+    closeArchiveModal();
+    document.getElementById('reportOverlay').style.display = 'flex';
+  } catch (err) {
+    console.error('조사서 불러오기 실패:', err);
+    alert('❌ 조사서를 불러오지 못했습니다.\n(' + err.message + ')');
+  }
+}
+
+async function restoreBoardFromArchive(reportId) {
+  if (isSpectator) return;
+  if (!confirm('이 사건의 차량 현황 데이터를 현재 실시간 현황판으로 복원할까요?\n(현재 열려 있는 실시간 현황판 내용은 이 사건 데이터로 교체됩니다.)')) return;
+
+  try {
+    const snap = await reportsDetailRef.child(reportId).once('value');
+    const detail = snap.val();
+    const bs = detail && detail.boardSnapshot;
+    if (!bs) return alert('이 기록에는 복원할 현황판 스냅샷이 없습니다.');
+
+    let restoredVehicles = bs.vehicles ? (Array.isArray(bs.vehicles) ? bs.vehicles : Object.values(bs.vehicles)) : [];
+    restoredVehicles.forEach(v => {
+      if (v && v.persons && !Array.isArray(v.persons)) v.persons = Object.values(v.persons);
+      if (v && !v.persons) v.persons = [];
+    });
+    let restoredSetup = bs.setupVehicles ? (Array.isArray(bs.setupVehicles) ? bs.setupVehicles : Object.values(bs.setupVehicles)) : [];
+
+    document.getElementById('accidentName').value = bs.accidentName || '';
+    document.getElementById('dispatchTime').value = bs.dispatchTime || '';
+    document.getElementById('vehicleCount').value = bs.vehicleCount || String(restoredVehicles.length || 1);
+
+    vehicles = restoredVehicles;
+    setupVehicles = restoredSetup;
+    fieldNotes = normalizeFieldNotes(bs.fieldNotes || detail.fieldNotes);
+
+    if (typeof window.saveState === 'function') window.saveState();
+    if (detail.logs) {
+      const logsArr = Array.isArray(detail.logs) ? detail.logs : Object.values(detail.logs);
+      await logRef.set(logsArr);
+    }
+
+    renderSetupVehicles();
+    render();
+    showBoardScreen();
+    closeArchiveModal();
+    isCurrentBoardArchived = true;
+
+    alert(`✅ [${bs.accidentName || detail.title}] 현황판이 복원되었습니다.`);
+  } catch (err) {
+    console.error('현황판 복원 실패:', err);
+    alert('❌ 현황판 복원에 실패했습니다.\n(' + err.message + ')');
+  }
+}
+
+async function deleteArchivedReport(reportId) {
+  if (!confirm('선택한 조사서를 보관함에서 영구 삭제할까요?\n삭제 후에는 복구할 수 없습니다.')) return;
+  try {
+    await Promise.all([
+      reportsIndexRef.child(reportId).remove(),
+      reportsDetailRef.child(reportId).remove()
+    ]);
+    archiveIndexCache = archiveIndexCache.filter(item => item.id !== reportId);
+    renderArchiveList();
+  } catch (err) {
+    console.error('보관함 삭제 실패:', err);
+    alert('❌ 삭제 권한이 없거나 오류가 발생했습니다.\n(' + err.message + ')');
+  }
+}
+
+function downloadArchiveCsv() {
+  if (!archiveIndexCache || archiveIndexCache.length === 0) {
+    return alert('내보낼 조사서 기록이 없습니다.');
+  }
+
+  const escCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+  const headers = [
+    '저장일시', '문서제목', '발생장소', '신고접수일시', '사고유형',
+    '차량번호', '차량(대)', '탑승(명)', '중상(명)', '경상(명)', '현장처치(명)',
+    '특이·조치사항', '작성자', '구분'
+  ];
+
+  const rows = archiveIndexCache.map(item => [
+    item.savedAtStr, item.title, item.accidentName, item.dispatchTime, item.accidentType,
+    item.plates, item.totalVehicles, item.totalPersons, item.severeCount, item.mildCount, item.treatedCount,
+    item.specialFlags, item.authorName, item.isAutoBackup ? '자동백업' : '정식저장'
+  ].map(escCsv).join(','));
+
+  const csvContent = '\uFEFF' + [headers.map(escCsv).join(','), ...rows].join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const now = new Date();
+  const dateTag = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`;
+  const fileName = `교통사고_조사서대장_${dateTag}.csv`;
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
 }
   
 </script>
